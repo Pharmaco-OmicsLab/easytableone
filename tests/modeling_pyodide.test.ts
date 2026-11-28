@@ -6,6 +6,13 @@ import { defaultModelingSetup, isEligibleModelingOutcome } from "../src/core/mod
 import type { DataFrame, Schema } from "../src/core/types";
 import { parseCSV } from "../src/core/parser/csv";
 import { inferSchema } from "../src/core/schema/inference";
+import { expectTypeOf } from "vitest";
+import { z } from "zod";
+import type { ModelingResults } from "../src/core/modeling/types";
+import { LogisticResultSchema, LogisticValidationSchema, MlResultSchema, ModelingResultsSchema } from "../src/core/modeling/schemas";
+
+expectTypeOf<z.infer<typeof ModelingResultsSchema>>().toMatchTypeOf<ModelingResults>();
+expectTypeOf<ModelingResults>().toMatchTypeOf<z.infer<typeof ModelingResultsSchema>>();
 
 const MATERIALS_DIR = path.resolve(__dirname, "../_materials");
 const INTERNAL_BABIES = path.join(MATERIALS_DIR, "samples", "babies.csv");
@@ -321,6 +328,10 @@ fallback = _diagnose_design(
       ciBootstrapB: 0,
     };
     const result = await pyodideClient.fitLogisticModel(data, schema, setup);
+    expect(LogisticResultSchema.safeParse(result).success).toBe(true);
+    expect(LogisticValidationSchema.safeParse(result.validation).success).toBe(true);
+    const validation = await pyodideClient.validateLogistic(data, schema, setup);
+    expect(LogisticValidationSchema.safeParse(validation).success).toBe(true);
     expect(result.regime.n).toBe(12);
     expect(result.adjusted.length).toBeGreaterThan(0);
     expect(result.adjusted.every((row) => row.or === null || Number.isFinite(row.or))).toBe(true);
@@ -745,6 +756,31 @@ pooled = _pool_rubin(
   }, 300_000);
   });
 
+  it("uses boolean false as the modeled event in the real worker", async () => {
+    const booleanSchema: Schema = {
+      columns: [
+        { name: "outcome", inferredType: "binary", confirmedType: "binary", cardinalityTier: "ok", levels: [{ code: false, label: "False" }, { code: true, label: "True" }] },
+        { name: "age", inferredType: "continuous", confirmedType: "continuous", cardinalityTier: "ok" },
+      ],
+    };
+    const booleanData: DataFrame = {
+      columns: booleanSchema.columns.map((column) => ({ name: column.name, originalName: column.name })),
+      rows: Array.from({ length: 120 }, (_, i) => [i % 3 === 0, 20 + (i * 17) % 53]),
+      meta: data.meta,
+    };
+    const setup = { ...defaultModelingSetup(booleanSchema, "outcome", 42, booleanData), outcome: "outcome", outcomePositiveLevel: false, predictors: ["age"], model: "ridge" as const, validationB: 0, ciBootstrapB: 0 };
+    const result = await pyodideClient.fitLogisticModel(booleanData, booleanSchema, setup);
+    expect(result.outcomeEventLevel).toBe("False");
+    const encoded = proxyToPlain(await pyodideClient.call("run_python", [`
+import json
+values = pd.Series(json.loads('${JSON.stringify(booleanData.rows.map((row) => row[0]))}'))
+selected = json.loads('${JSON.stringify(setup)}')
+y, mapping = _prepare_binary_y(values, "outcome", {}, selected)
+[int(y.sum()), int(y.iloc[0]), int(y.iloc[1])]
+`]));
+    expect(encoded).toEqual([80, 0, 1]);
+  }, 120_000);
+
   it("uses the outcome helper in inference-path multivariate imputers without leaking it into the design", async () => {
     await pyodideClient.isReady();
     const result = await pyodideClient.call("run_python", [`
@@ -1106,7 +1142,7 @@ import pandas as pd
 original_fit_once = _fit_once
 seen = []
 
-def fake_fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, inner_cv=None, resolved_model=None):
+def fake_fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, inner_cv=None, resolved_model=None, fixed_l1_ratio=None):
     seen.append(resolved_model)
     fallback = resolved_model == "plain" and len(seen) == 1
     return {
@@ -1384,6 +1420,7 @@ json.loads(raw)
       fastMode: true,
     };
     const result = await pyodideClient.runMlBenchmark(data, schema, setup);
+    expect(MlResultSchema.safeParse(result).success).toBe(true);
 
     expect(result.folds).toEqual({ nSplits: 5, nRepeats: 3, seed: 42 });
     expect(result.models.map((model) => model.name)).toEqual(["Random Forest", "Naive Bayes", "SVM", "Ridge Logistic"]);
@@ -1874,6 +1911,83 @@ actual_l1 = refitted_clf.l1_ratio
     expect(plain.success).toBe(true);
     expect(plain.actual_l1).toBe(plain.expected_l1);
   }, 120_000);
+
+  it("reuses the selected 1SE penalty in fast bootstrap and preserves thorough fitting", async () => {
+    await pyodideClient.isReady();
+    const result = await pyodideClient.call("run_python", [`
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(137)
+x = rng.normal(size=48)
+y = np.array([0, 1] * 24)
+df = pd.DataFrame({"outcome": y, "x": x})
+schema_local = {
+    "outcome": {"confirmedType": "binary"},
+    "x": {"confirmedType": "continuous"},
+}
+setup = {"outcome": "outcome", "predictors": ["x"], "model": "ridge", "seed": 137,
+         "lambdaRule": "lambda_1se", "imputation": {"policy": "complete_case"}, "fastMode": True}
+fast_point = _fit_once(df, schema_local, setup, seed=137)
+thorough_point = _fit_once(df, schema_local, {**setup, "fastMode": False}, seed=137)
+fast_boot = _bootstrap_engine(df, schema_local, setup, fast_point, 40)
+thorough_boot = _bootstrap_engine(df, schema_local, {**setup, "fastMode": False}, thorough_point, 40)
+{
+  "lambda": fast_point["lambda"],
+  "fast_method": fast_boot["method"],
+  "thorough_method": thorough_boot["method"],
+  "same_coef": np.allclose(fast_point["coef"].to_numpy(), thorough_point["coef"].to_numpy()),
+  "fast_effective": fast_boot["b_effective"],
+  "thorough_effective": thorough_boot["b_effective"],
+}
+`]);
+    const plain = proxyToPlain(result);
+    expect(plain.lambda).toBeGreaterThan(0);
+    expect(Number.isFinite(plain.lambda)).toBe(true);
+    expect(plain.fast_method).toBe("bootstrap_optimism_fixed_lambda");
+    expect(plain.thorough_method).toBe("bootstrap_optimism");
+    expect(plain.same_coef).toBe(true);
+    expect(plain.fast_effective).toBeGreaterThanOrEqual(10);
+    expect(plain.thorough_effective).toBeGreaterThanOrEqual(10);
+  }, 300_000);
+
+  it("passes the point elastic-net mixing ratio into fast bootstrap refits", async () => {
+    await pyodideClient.isReady();
+    const result = await pyodideClient.call("run_python", [`
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(246)
+x1 = rng.normal(size=48)
+x2 = rng.normal(size=48)
+y = np.array([0, 1] * 24)
+df = pd.DataFrame({"outcome": y, "x1": x1, "x2": x2})
+schema_local = {
+    "outcome": {"confirmedType": "binary"},
+    "x1": {"confirmedType": "continuous"},
+    "x2": {"confirmedType": "continuous"},
+}
+setup = {"outcome": "outcome", "predictors": ["x1", "x2"], "model": "elasticnet", "seed": 246,
+         "lambdaRule": "lambda_1se", "imputation": {"policy": "complete_case"}, "fastMode": True}
+point = _fit_once(df, schema_local, setup, seed=246)
+seen = []
+original_fit_sklearn = _fit_sklearn
+def spy_fit_sklearn(*args, **kwargs):
+    if kwargs.get("fixed_c") is not None:
+        seen.append(kwargs.get("fixed_l1_ratio"))
+    return original_fit_sklearn(*args, **kwargs)
+_fit_sklearn = spy_fit_sklearn
+try:
+    _bootstrap_engine(df, schema_local, setup, point, 40)
+finally:
+    _fit_sklearn = original_fit_sklearn
+{"point_l1": point["l1_ratio"], "seen": seen}
+`]);
+    const plain = proxyToPlain(result);
+    expect([0.25, 0.5, 0.75]).toContain(plain.point_l1);
+    expect(plain.seen.length).toBeGreaterThan(0);
+    expect(plain.seen.every((ratio: number) => ratio === plain.point_l1)).toBe(true);
+  }, 300_000);
 
   it("calculates bounded ML repeated-CV intervals while preserving arithmetic mean and SD", async () => {
     await pyodideClient.isReady();

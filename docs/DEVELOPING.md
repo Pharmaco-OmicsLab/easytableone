@@ -1,5 +1,5 @@
 This document describes how to build, test, and release EasyTableOne.
-It describes release v3.40 (Phase 51 Round 3 Part A).
+This document describes EasyTableOne v3.19.3.
 
 # Developing
 
@@ -34,6 +34,10 @@ Python engine code lives in `src/workers/python/*.py`. `pyodide.worker.ts` loads
 | `pnpm docs:api` | Builds the TypeDoc API reference for the documented public surfaces. |
 
 Use focused Vitest project commands while iterating. Run the Pyodide project once near the end of a change.
+
+## Data-model artefacts
+
+Install the development tools with `pnpm install`, then run `pnpm data-model:export` to regenerate the draft 2020-12 JSON Schemas and field dictionary. Run `pnpm data-model:diagram` to generate the fixed-grid figure and its JSON layout source, then check its text height and overlap with Playwright. On machines without Playwright's bundled Chromium, set `PW_CHROMIUM_CHANNEL=chrome` (PowerShell: `$env:PW_CHROMIUM_CHANNEL="chrome"`). The command writes SVG and a 600 dpi PNG at 17 cm width, copies the PNG to the manuscript figures folder, and uses development-only Python Pillow to make its RGB/LZW TIFF copy; Pillow is not an application dependency.
 
 ## Public mirror release
 

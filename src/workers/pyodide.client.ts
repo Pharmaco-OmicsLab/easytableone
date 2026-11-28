@@ -2,6 +2,8 @@ import type { DataFrame, PlotTheme, Schema } from "../core/types";
 import { getWasmBytes } from "./memoryStats";
 import { computeSchemaFingerprint, type EDAResults } from "../core/eda/types";
 import type { DecisionCurve, LogisticResult, LogisticValidation, MlResult, ModelingDataExport, ModelingRegime, ModelingSetup, OddsRatioRow, SubgroupPerformance } from "../core/modeling/types";
+import { LogisticResultSchema, LogisticValidationSchema, MlResultSchema } from "../core/modeling/schemas";
+import { assertContract } from "../core/types/contract";
 
 const DEFAULT_PLOT_THEME: PlotTheme = {
   seaborn_style: "whitegrid",
@@ -705,7 +707,7 @@ with zipfile.ZipFile(${JSON.stringify(pyPath)}, 'r') as zf:
       JSON.stringify(schema),
       JSON.stringify(setup),
     ]);
-    return toCamelLogisticResult(raw);
+    return assertContract(LogisticResultSchema, toCamelLogisticResult(raw), "ModelingResults.LogisticResult");
   }
 
 
@@ -718,7 +720,7 @@ with zipfile.ZipFile(${JSON.stringify(pyPath)}, 'r') as zf:
       JSON.stringify(schema),
       JSON.stringify(setup),
     ]);
-    return toCamelMlResult(raw);
+    return assertContract(MlResultSchema, toCamelMlResult(raw), "ModelingResults.MlResult");
   }
 
 
@@ -750,7 +752,7 @@ with zipfile.ZipFile(${JSON.stringify(pyPath)}, 'r') as zf:
     ]);
     const parsed = typeof raw === "string" ? JSON.parse(raw) : proxyToPlain(raw);
     if (parsed.error) throw new Error(parsed.error);
-    return toCamelValidation(parsed);
+    return assertContract(LogisticValidationSchema, toCamelValidation(parsed), "ModelingResults.LogisticValidation");
   }
 }
 

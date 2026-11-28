@@ -1,0 +1,2377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaFingerprint": {
+      "type": "string",
+      "description": "Fingerprint of the data shape and reviewed schema used for modeling."
+    },
+    "setup": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "description": "Name of the binary outcome variable."
+        },
+        "outcomePositiveLevel": {
+          "description": "Outcome level selected as the modeled event.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "predictors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of predictor variables selected for modeling."
+        },
+        "referenceLevels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Reference category for each categorical predictor."
+        },
+        "imputation": {
+          "type": "object",
+          "properties": {
+            "policy": {
+              "type": "string",
+              "enum": [
+                "complete_case",
+                "mean",
+                "median",
+                "mode",
+                "constant",
+                "knn",
+                "rf",
+                "mice"
+              ],
+              "description": "Missing-data method used for modeling."
+            },
+            "m": {
+              "type": "number",
+              "description": "Number of multiple imputations requested."
+            },
+            "knnNeighbors": {
+              "description": "Number of neighbors used by kNN imputation.",
+              "type": "number"
+            },
+            "constantNumeric": {
+              "description": "Constant used to fill missing numeric values.",
+              "type": "number"
+            },
+            "constantLabel": {
+              "description": "Constant label used to fill missing categorical values.",
+              "type": "string"
+            },
+            "includeOutcome": {
+              "description": "Whether the outcome is included as an imputation predictor.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "policy",
+            "m"
+          ],
+          "description": "Missing-data policy and its imputation parameters."
+        },
+        "goal": {
+          "type": "string",
+          "enum": [
+            "adjust",
+            "select"
+          ],
+          "description": "Whether the goal is adjustment or predictor selection."
+        },
+        "seed": {
+          "type": "number",
+          "description": "Random seed used by modeling and validation."
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "ridge",
+            "lasso",
+            "elasticnet",
+            "firth"
+          ],
+          "description": "Selected logistic model family."
+        },
+        "lambdaRule": {
+          "type": "string",
+          "enum": [
+            "lambda_1se",
+            "lambda_min"
+          ],
+          "description": "Cross-validation rule used to select the penalty."
+        },
+        "validationB": {
+          "type": "number",
+          "description": "Number of bootstrap resamples requested for validation."
+        },
+        "ciBootstrapB": {
+          "type": "number",
+          "description": "Number of bootstrap resamples requested for coefficient intervals."
+        },
+        "fastMode": {
+          "type": "boolean",
+          "description": "Whether to use the reduced-computation modeling mode."
+        },
+        "validationCiMethod": {
+          "description": "Configured bootstrap method for validation intervals.",
+          "type": "string",
+          "enum": [
+            "oob",
+            "nested",
+            "full_sample"
+          ]
+        },
+        "subgroupVars": {
+          "description": "Variables selected for subgroup performance summaries.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "outcome",
+        "predictors",
+        "referenceLevels",
+        "imputation",
+        "goal",
+        "seed",
+        "model",
+        "lambdaRule",
+        "validationB",
+        "ciBootstrapB",
+        "fastMode"
+      ],
+      "description": "Outcome, predictors, imputation, model, and validation settings."
+    },
+    "logistic": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "regime": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "number",
+                  "description": "Number of observations available for modeling."
+                },
+                "events": {
+                  "type": "number",
+                  "description": "Size of the smaller outcome class used for regime assessment."
+                },
+                "nonevents": {
+                  "type": "number",
+                  "description": "Size of the larger outcome class used for regime assessment."
+                },
+                "p": {
+                  "type": "number",
+                  "description": "Number of expanded predictor terms."
+                },
+                "epv": {
+                  "type": "number",
+                  "description": "Smaller-class observations per predictor term."
+                },
+                "pGeN": {
+                  "type": "boolean",
+                  "description": "Whether the number of predictor terms is at least the sample size."
+                },
+                "recommendedModels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "ridge",
+                      "lasso",
+                      "elasticnet",
+                      "firth"
+                    ]
+                  },
+                  "description": "Models recommended for the observed regime."
+                },
+                "plainMleAllowed": {
+                  "type": "boolean",
+                  "description": "Whether unpenalized maximum likelihood is allowed by the regime check."
+                },
+                "rationale": {
+                  "type": "string",
+                  "description": "Explanation of the regime recommendation."
+                },
+                "separation": {
+                  "description": "Separation diagnostics when performed.",
+                  "type": "object",
+                  "properties": {
+                    "separated": {
+                      "type": "boolean",
+                      "description": "Whether complete separation was detected."
+                    },
+                    "quasi": {
+                      "type": "boolean",
+                      "description": "Whether quasi-separation was detected."
+                    },
+                    "convergenceWarning": {
+                      "description": "Whether the diagnostic fit raised a convergence warning.",
+                      "type": "boolean"
+                    },
+                    "culprits": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Predictor terms implicated in separation."
+                    },
+                    "detection": {
+                      "description": "Separation diagnostic method.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "separated",
+                    "quasi",
+                    "culprits"
+                  ]
+                }
+              },
+              "required": [
+                "n",
+                "events",
+                "nonevents",
+                "p",
+                "epv",
+                "pGeN",
+                "recommendedModels",
+                "plainMleAllowed",
+                "rationale"
+              ],
+              "description": "Sample size, events, and modeling-regime diagnostics."
+            },
+            "univariate": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "description": "Underlying predictor variable name.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Name of the model term."
+                  },
+                  "displayLabel": {
+                    "description": "Display label for the model term.",
+                    "type": "string"
+                  },
+                  "level": {
+                    "description": "Categorical level represented by the term, when applicable.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "or": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Estimated odds ratio."
+                  },
+                  "ciLow": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Lower confidence interval bound for the odds ratio."
+                  },
+                  "ciHigh": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Upper confidence interval bound for the odds ratio."
+                  },
+                  "p": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "P value for the model term."
+                  },
+                  "ciMethod": {
+                    "description": "Method used to calculate the coefficient interval.",
+                    "type": "string"
+                  },
+                  "method": {
+                    "description": "Fitting method used for this estimate.",
+                    "type": "string"
+                  },
+                  "selectionFrequency": {
+                    "description": "Proportion of resamples selecting this term.",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "or",
+                  "ciLow",
+                  "ciHigh",
+                  "p"
+                ]
+              },
+              "description": "Univariate odds ratios and confidence intervals."
+            },
+            "adjusted": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "description": "Underlying predictor variable name.",
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Name of the model term."
+                  },
+                  "displayLabel": {
+                    "description": "Display label for the model term.",
+                    "type": "string"
+                  },
+                  "level": {
+                    "description": "Categorical level represented by the term, when applicable.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "or": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Estimated odds ratio."
+                  },
+                  "ciLow": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Lower confidence interval bound for the odds ratio."
+                  },
+                  "ciHigh": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Upper confidence interval bound for the odds ratio."
+                  },
+                  "p": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "P value for the model term."
+                  },
+                  "ciMethod": {
+                    "description": "Method used to calculate the coefficient interval.",
+                    "type": "string"
+                  },
+                  "method": {
+                    "description": "Fitting method used for this estimate.",
+                    "type": "string"
+                  },
+                  "selectionFrequency": {
+                    "description": "Proportion of resamples selecting this term.",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "or",
+                  "ciLow",
+                  "ciHigh",
+                  "p"
+                ]
+              },
+              "description": "Adjusted odds ratios and confidence intervals."
+            },
+            "equation": {
+              "type": "string",
+              "description": "Fitted log-odds equation using underlying variable names."
+            },
+            "displayEquation": {
+              "description": "Fitted equation using display labels when available.",
+              "type": "string"
+            },
+            "selected": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Expanded model-term names retained by the fitted model, including categorical contrasts."
+            },
+            "model": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "ridge",
+                "lasso",
+                "elasticnet",
+                "firth"
+              ],
+              "description": "Logistic model family used for the fit."
+            },
+            "lambda": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Penalty parameter used for the fit, or null for an unpenalized fit."
+            },
+            "lambdaRuleApplied": {
+              "description": "Rule actually used to select the penalty.",
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "lambda_1se",
+                        "lambda_min",
+                        "fixed_lambda"
+                      ]
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcomeEventLevel": {
+              "description": "Outcome level treated as the event.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcomeReferenceLevel": {
+              "description": "Outcome level treated as the reference.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "imputationMethod": {
+              "description": "Label for the imputation method applied during fitting.",
+              "type": "string"
+            },
+            "diagnostics": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {},
+              "description": "Method-specific fit and separation diagnostics."
+            },
+            "unmatchedPredictors": {
+              "description": "Requested predictors that could not be matched to model terms.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "validation": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "description": "Validation procedure used for the model.",
+                      "type": "string"
+                    },
+                    "bEffective": {
+                      "description": "Number of successful bootstrap resamples.",
+                      "type": "number"
+                    },
+                    "firthFallbackCount": {
+                      "description": "Number of resamples requiring a Firth fallback.",
+                      "type": "number"
+                    },
+                    "ciMethod": {
+                      "description": "Method used to calculate validation intervals.",
+                      "type": "string",
+                      "enum": [
+                        "bootstrap_oob",
+                        "bootstrap_nested",
+                        "bootstrap_full_sample",
+                        "none"
+                      ]
+                    },
+                    "ciLevel": {
+                      "description": "Confidence level for validation intervals as a proportion.",
+                      "type": "number"
+                    },
+                    "curveBasis": {
+                      "description": "Evaluation basis used for the displayed curves.",
+                      "type": "string",
+                      "const": "apparent"
+                    },
+                    "scalarBasis": {
+                      "description": "Evaluation basis used for scalar metrics.",
+                      "type": "string",
+                      "enum": [
+                        "apparent",
+                        "optimism_corrected"
+                      ]
+                    },
+                    "aucApparent": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Apparent area under the ROC curve."
+                    },
+                    "aucOptimism": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Estimated optimism in apparent ROC area."
+                    },
+                    "aucCorrected": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Optimism-corrected ROC area, when available."
+                    },
+                    "aucCorrectedCi": {
+                      "description": "Confidence interval for corrected ROC area.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "calibrationSlope": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Estimated calibration slope."
+                    },
+                    "calibrationSlopeCi": {
+                      "description": "Confidence interval for calibration slope.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "calibrationIntercept": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Estimated calibration intercept."
+                    },
+                    "calibrationInterceptCi": {
+                      "description": "Confidence interval for calibration intercept.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "brier": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Brier score for predicted probabilities."
+                    },
+                    "brierCi": {
+                      "description": "Confidence interval for the Brier score.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "mcc": {
+                      "description": "Matthews correlation coefficient at the classification threshold.",
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "mccCi": {
+                      "description": "Confidence interval for Matthews correlation coefficient.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "f1": {
+                      "description": "F1 score at the classification threshold.",
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "f1Ci": {
+                      "description": "Confidence interval for the F1 score.",
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unstableMetrics": {
+                      "description": "Metrics suppressed or marked unstable during validation.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "unstableReason": {
+                      "description": "Reason validation metrics are unstable, when reported.",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rocCurve": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fpr": {
+                            "type": "number",
+                            "description": "False-positive rate."
+                          },
+                          "tpr": {
+                            "type": "number",
+                            "description": "True-positive rate."
+                          },
+                          "threshold": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Probability threshold at this ROC point."
+                          }
+                        },
+                        "required": [
+                          "fpr",
+                          "tpr",
+                          "threshold"
+                        ]
+                      },
+                      "description": "ROC curve points and their classification thresholds."
+                    },
+                    "calibrationCurve": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "predicted": {
+                            "type": "number",
+                            "description": "Mean predicted event probability in the group."
+                          },
+                          "observed": {
+                            "type": "number",
+                            "description": "Observed event proportion in the group."
+                          },
+                          "n": {
+                            "type": "number",
+                            "description": "Number of observations in the group."
+                          }
+                        },
+                        "required": [
+                          "predicted",
+                          "observed",
+                          "n"
+                        ]
+                      },
+                      "description": "Grouped predicted and observed outcome proportions."
+                    }
+                  },
+                  "required": [
+                    "aucApparent",
+                    "aucOptimism",
+                    "aucCorrected",
+                    "calibrationSlope",
+                    "calibrationIntercept",
+                    "brier",
+                    "rocCurve",
+                    "calibrationCurve"
+                  ],
+                  "description": "Apparent and resampling validation metrics for a logistic model."
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Validation performance, or null if unavailable."
+            },
+            "decisionCurve": {
+              "description": "Net-benefit estimates over decision thresholds.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "apparent",
+                        "pooled_repeated_cv",
+                        "optimism_corrected"
+                      ],
+                      "description": "Evaluation basis for the decision curve."
+                    },
+                    "prevalence": {
+                      "type": "number",
+                      "description": "Observed event prevalence as a proportion."
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "threshold": {
+                            "type": "number",
+                            "description": "Probability threshold for classifying an event."
+                          },
+                          "netBenefit": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Net benefit of using the model at this threshold."
+                          },
+                          "netBenefitTreatAll": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Net benefit of treating all observations at this threshold."
+                          }
+                        },
+                        "required": [
+                          "threshold",
+                          "netBenefit",
+                          "netBenefitTreatAll"
+                        ]
+                      },
+                      "description": "Decision-curve estimates at individual thresholds."
+                    }
+                  },
+                  "required": [
+                    "basis",
+                    "prevalence",
+                    "points"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "subgroups": {
+              "description": "Performance estimates stratified by selected variables.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "description": "Variable used to define subgroups."
+                  },
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "apparent",
+                      "pooled_repeated_cv",
+                      "optimism_corrected"
+                    ],
+                    "description": "Evaluation basis for subgroup metrics."
+                  },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "description": "Subgroup level as displayed by the worker."
+                        },
+                        "n": {
+                          "type": "number",
+                          "description": "Number of observations in this subgroup."
+                        },
+                        "events": {
+                          "type": "number",
+                          "description": "Number of modeled events in this subgroup."
+                        },
+                        "auc": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Area under the ROC curve for this subgroup."
+                        },
+                        "calibrationSlope": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Calibration slope for this subgroup."
+                        },
+                        "calibrationIntercept": {
+                          "description": "Calibration intercept for this subgroup.",
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "brier": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Brier score for this subgroup."
+                        },
+                        "reason": {
+                          "description": "Reason subgroup metrics are unavailable.",
+                          "type": "string",
+                          "const": "insufficient_events"
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "n",
+                        "events",
+                        "auc",
+                        "calibrationSlope",
+                        "brier"
+                      ]
+                    },
+                    "description": "Performance estimates for each observed subgroup level."
+                  }
+                },
+                "required": [
+                  "variable",
+                  "basis",
+                  "levels"
+                ]
+              }
+            }
+          },
+          "required": [
+            "regime",
+            "univariate",
+            "adjusted",
+            "equation",
+            "selected",
+            "model",
+            "lambda",
+            "diagnostics",
+            "validation"
+          ],
+          "description": "Fitted logistic model, coefficients, diagnostics, and validation."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Fitted logistic model and validation results, or null when unavailable."
+    },
+    "ml": {
+      "description": "Machine-learning benchmark results when the benchmark has been run.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Benchmark model name."
+                  },
+                  "metrics": {
+                    "type": "object",
+                    "properties": {
+                      "auc": {
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ],
+                        "description": "Area under the ROC curve."
+                      },
+                      "sens": {
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ],
+                        "description": "Sensitivity at the classification threshold."
+                      },
+                      "spec": {
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ],
+                        "description": "Specificity at the classification threshold."
+                      },
+                      "balacc": {
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ],
+                        "description": "Balanced accuracy at the classification threshold."
+                      },
+                      "mcc": {
+                        "description": "Matthews correlation coefficient.",
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ]
+                      },
+                      "f1": {
+                        "description": "F1 score.",
+                        "type": "object",
+                        "properties": {
+                          "mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Mean metric across validation runs."
+                          },
+                          "sd": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Standard deviation of the metric across validation runs."
+                          },
+                          "ciLow": {
+                            "description": "Lower confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciHigh": {
+                            "description": "Upper confidence interval bound.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ciBasis": {
+                            "description": "Transformation used to calculate the interval.",
+                            "type": "string",
+                            "enum": [
+                              "logit",
+                              "fisher_z"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mean",
+                          "sd"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "auc",
+                      "sens",
+                      "spec",
+                      "balacc"
+                    ],
+                    "description": "Cross-validation performance summaries."
+                  },
+                  "roc": {
+                    "type": "object",
+                    "properties": {
+                      "grid": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "description": "False-positive-rate grid."
+                      },
+                      "mean": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "description": "Mean true-positive rate at each grid point."
+                      },
+                      "sd": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "description": "Standard deviation at each grid point."
+                      }
+                    },
+                    "required": [
+                      "grid",
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Cross-validated ROC curve."
+                  },
+                  "varImportance": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "Predictor name."
+                        },
+                        "score": {
+                          "type": "number",
+                          "description": "Importance score for the predictor."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "score"
+                      ]
+                    },
+                    "description": "Predictor importance scores."
+                  },
+                  "importanceAvailable": {
+                    "description": "Whether predictor importance was available.",
+                    "type": "boolean"
+                  },
+                  "calibration": {
+                    "type": "object",
+                    "properties": {
+                      "slope": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Calibration slope."
+                      },
+                      "intercept": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Calibration intercept."
+                      },
+                      "curve": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "predicted": {
+                              "type": "number",
+                              "description": "Mean predicted event probability in the group."
+                            },
+                            "observed": {
+                              "type": "number",
+                              "description": "Observed event proportion in the group."
+                            },
+                            "n": {
+                              "type": "number",
+                              "description": "Number of observations in the group."
+                            }
+                          },
+                          "required": [
+                            "predicted",
+                            "observed",
+                            "n"
+                          ]
+                        },
+                        "description": "Grouped calibration curve points."
+                      },
+                      "brier": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Brier score."
+                      }
+                    },
+                    "required": [
+                      "slope",
+                      "intercept",
+                      "curve",
+                      "brier"
+                    ],
+                    "description": "Calibration estimates and curve."
+                  },
+                  "confusion": {
+                    "type": "object",
+                    "properties": {
+                      "tp": {
+                        "type": "number",
+                        "description": "True-positive count."
+                      },
+                      "fp": {
+                        "type": "number",
+                        "description": "False-positive count."
+                      },
+                      "fn": {
+                        "type": "number",
+                        "description": "False-negative count."
+                      },
+                      "tn": {
+                        "type": "number",
+                        "description": "True-negative count."
+                      }
+                    },
+                    "required": [
+                      "tp",
+                      "fp",
+                      "fn",
+                      "tn"
+                    ],
+                    "description": "Confusion-matrix counts."
+                  },
+                  "confusionBasis": {
+                    "description": "Basis used to aggregate confusion counts.",
+                    "type": "string"
+                  },
+                  "classificationThreshold": {
+                    "description": "Probability threshold used for class predictions.",
+                    "type": "number"
+                  },
+                  "cvFolds": {
+                    "description": "Number of cross-validation folds.",
+                    "type": "number"
+                  },
+                  "cvRepeats": {
+                    "description": "Number of cross-validation repeats.",
+                    "type": "number"
+                  },
+                  "decisionCurve": {
+                    "description": "Decision-curve estimates when available.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "apparent",
+                              "pooled_repeated_cv",
+                              "optimism_corrected"
+                            ],
+                            "description": "Evaluation basis for the decision curve."
+                          },
+                          "prevalence": {
+                            "type": "number",
+                            "description": "Observed event prevalence as a proportion."
+                          },
+                          "points": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "threshold": {
+                                  "type": "number",
+                                  "description": "Probability threshold for classifying an event."
+                                },
+                                "netBenefit": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Net benefit of using the model at this threshold."
+                                },
+                                "netBenefitTreatAll": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Net benefit of treating all observations at this threshold."
+                                }
+                              },
+                              "required": [
+                                "threshold",
+                                "netBenefit",
+                                "netBenefitTreatAll"
+                              ]
+                            },
+                            "description": "Decision-curve estimates at individual thresholds."
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "prevalence",
+                          "points"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "subgroups": {
+                    "description": "Performance estimates for requested subgroups.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "variable": {
+                          "type": "string",
+                          "description": "Variable used to define subgroups."
+                        },
+                        "basis": {
+                          "type": "string",
+                          "enum": [
+                            "apparent",
+                            "pooled_repeated_cv",
+                            "optimism_corrected"
+                          ],
+                          "description": "Evaluation basis for subgroup metrics."
+                        },
+                        "levels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "string",
+                                "description": "Subgroup level as displayed by the worker."
+                              },
+                              "n": {
+                                "type": "number",
+                                "description": "Number of observations in this subgroup."
+                              },
+                              "events": {
+                                "type": "number",
+                                "description": "Number of modeled events in this subgroup."
+                              },
+                              "auc": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Area under the ROC curve for this subgroup."
+                              },
+                              "calibrationSlope": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Calibration slope for this subgroup."
+                              },
+                              "calibrationIntercept": {
+                                "description": "Calibration intercept for this subgroup.",
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "brier": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Brier score for this subgroup."
+                              },
+                              "reason": {
+                                "description": "Reason subgroup metrics are unavailable.",
+                                "type": "string",
+                                "const": "insufficient_events"
+                              }
+                            },
+                            "required": [
+                              "level",
+                              "n",
+                              "events",
+                              "auc",
+                              "calibrationSlope",
+                              "brier"
+                            ]
+                          },
+                          "description": "Performance estimates for each observed subgroup level."
+                        }
+                      },
+                      "required": [
+                        "variable",
+                        "basis",
+                        "levels"
+                      ]
+                    }
+                  },
+                  "hyperparameters": {
+                    "description": "Hyperparameters reported for this fitted benchmark model.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "metrics",
+                  "roc",
+                  "varImportance",
+                  "calibration",
+                  "confusion"
+                ]
+              },
+              "description": "Performance, curves, and importance results for each model."
+            },
+            "comparison": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "description": "Benchmark model name."
+                  },
+                  "auc": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Area under the ROC curve."
+                  },
+                  "sens": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Sensitivity at the classification threshold."
+                  },
+                  "spec": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Specificity at the classification threshold."
+                  },
+                  "balacc": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Balanced accuracy at the classification threshold."
+                  },
+                  "mcc": {
+                    "description": "Matthews correlation coefficient.",
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ]
+                  },
+                  "f1": {
+                    "description": "F1 score.",
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ]
+                  }
+                },
+                "required": [
+                  "model",
+                  "auc",
+                  "sens",
+                  "spec",
+                  "balacc"
+                ]
+              },
+              "description": "Summary performance metrics for comparing models."
+            },
+            "folds": {
+              "type": "object",
+              "properties": {
+                "nSplits": {
+                  "type": "number",
+                  "description": "Number of folds per repeat."
+                },
+                "nRepeats": {
+                  "type": "number",
+                  "description": "Number of repeated cross-validation runs."
+                },
+                "seed": {
+                  "type": "number",
+                  "description": "Random seed for cross-validation splits."
+                }
+              },
+              "required": [
+                "nSplits",
+                "nRepeats",
+                "seed"
+              ],
+              "description": "Cross-validation fold count, repeats, and random seed."
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Warnings emitted during benchmark fitting and evaluation."
+            },
+            "imputationMethod": {
+              "description": "Label for the fold-wise imputation method.",
+              "type": "string"
+            },
+            "nEvaluated": {
+              "description": "Number of observations evaluated by the benchmark.",
+              "type": "number"
+            },
+            "confusionBasis": {
+              "description": "Basis used to pool confusion counts.",
+              "type": "string"
+            },
+            "classificationThreshold": {
+              "description": "Probability threshold used for class predictions.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "models",
+            "comparison",
+            "folds",
+            "warnings"
+          ],
+          "description": "Cross-validated machine-learning model results."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "ISO timestamp when the modeling result was generated."
+    }
+  },
+  "required": [
+    "schemaFingerprint",
+    "setup",
+    "logistic",
+    "generatedAt"
+  ],
+  "description": "Modeling Results data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/ModelingResults.schema.json",
+  "title": "Modeling Results",
+  "version": "3.19.3"
+}

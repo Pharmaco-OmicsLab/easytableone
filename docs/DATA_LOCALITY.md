@@ -1,5 +1,7 @@
 # Data Locality and Network Privacy Model
 
+This document describes EasyTableOne v3.19.3.
+
 EasyTableOne enforces data locality: all computation happens in the user's browser, no data leaves the device during analysis, and exported results contain aggregate statistics only. This document describes the model, how it is tested, and what it does and does not guarantee.
 
 ---
@@ -96,7 +98,7 @@ The meta tag does not cover the dedicated Web Worker; the HTTP header ensures th
 
 ### Notes on images in DOCX and HTML exports:
 
-The reproducibility JSON also keeps `outlierActions[].rowIndex` (D105(a′)). It records which source row a user's outlier decision applies to so `analysis_history.py` can reproduce that decision against the original file. The row index contains no patient value and reveals no patient data without that source file.
+The reproducibility JSON also keeps `outlierActions[].rowIndex`. It records which source row a user's outlier decision applies to so `analysis_history.py` can reproduce that decision against the original file. The row index contains no patient value and reveals no patient data without that source file.
 
 - **Histograms, bar charts, heatmaps**: Show category frequencies or aggregated densities. Do not reveal individual data points.
 - **QQ plots** (in DOCX data-quality reports): Show the distribution of residuals or values against theoretical quantiles. For a continuous variable with *n* observations, a QQ plot displays *n* points, which can reveal the distribution shape but not the raw values (axis labels are standardized quantiles and empirical quantiles, not raw data).
@@ -111,7 +113,7 @@ The reproducibility JSON also keeps `outlierActions[].rowIndex` (D105(a′)). It
 
 ### How It Is Tested
 
-**Phase 51 Round 1 (D105)** includes an end-to-end test (`pnpm test:e2e:locality`) that runs on the production build (`vite preview`). The test:
+The locality end-to-end test (`pnpm test:e2e:locality`) runs on the production build (`vite preview`). The test:
 
 1. Loads the app and waits for "Analysis engine ready".
 2. Uploads a CSV dataset and runs a complete analysis, including every export format (DOCX, XLSX, CSV, LaTeX, HTML reports, Markdown reports, JSON records, Python script, data quality, EDA, modeling, and figures ZIP if present).
@@ -122,7 +124,7 @@ The reproducibility JSON also keeps `outlierActions[].rowIndex` (D105(a′)). It
 
 The test is run three times in succession to verify stability. Request counts and CSP events are recorded in the session log.
 
-The WebKit-engine offline pass cannot be automated because Playwright's WebKit build cannot simulate a disconnected network. Release v3.19.2 was not tested in Safari or Edge; use BROWSER_TEST_CHECKLIST to verify those browsers manually before claiming support.
+The WebKit-engine offline pass cannot be automated because Playwright's WebKit build cannot simulate a disconnected network. Release v3.19.3 was not tested in Safari or Edge; use BROWSER_TEST_CHECKLIST to verify those browsers manually before claiming support.
 
 ### How to Reproduce
 
@@ -150,5 +152,4 @@ The test starts a preview server on port 4173, uploads the Heart Failure clinica
 
 ---
 
-**Implemented by**: Phase 51 Round 1 (D105); Implements SoftwareX Reviewer 2 Comments 1, 14, 15.  
 **Verified**: `pnpm test:e2e:locality` passes online and offline; `pnpm build` scan passes; all computed statistics reproduce exactly (814 comparable / 53 not-comparable / max diff 0.0005).

@@ -1,0 +1,511 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "EasyTableOne_Ruleset": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "Version identifier for this set of journal rules."
+        },
+        "changelog": {
+          "description": "Summary of changes to the ruleset.",
+          "type": "string"
+        },
+        "review_policy": {
+          "type": "object",
+          "properties": {
+            "cadence_months": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Review interval in months."
+            },
+            "also_before": {
+              "type": "string",
+              "description": "Additional occasion on which review is due."
+            },
+            "report_discrepancy": {
+              "type": "string",
+              "description": "Instructions for reporting a guidance discrepancy."
+            }
+          },
+          "required": [
+            "cadence_months",
+            "also_before",
+            "report_discrepancy"
+          ],
+          "description": "Cadence and process for reviewing journal guidance."
+        },
+        "global_defaults": {
+          "type": "object",
+          "properties": {
+            "missing_data_label": {
+              "type": "string",
+              "description": "Default text used for unavailable values."
+            },
+            "normality_logic": {
+              "type": "object",
+              "properties": {
+                "small_n_test": {
+                  "type": "string",
+                  "description": "Normality test used for smaller samples."
+                },
+                "small_n_threshold_p": {
+                  "type": "number",
+                  "description": "P-value threshold used by the small-sample normality test."
+                },
+                "large_n_threshold_n": {
+                  "type": "number",
+                  "description": "Sample-size threshold for the large-sample normality rule."
+                },
+                "large_n_skew_max": {
+                  "type": "number",
+                  "description": "Maximum absolute skewness allowed by the large-sample rule."
+                },
+                "large_n_kurt_max": {
+                  "type": "number",
+                  "description": "Maximum absolute kurtosis allowed by the large-sample rule."
+                }
+              },
+              "required": [
+                "small_n_test",
+                "small_n_threshold_p",
+                "large_n_threshold_n",
+                "large_n_skew_max",
+                "large_n_kurt_max"
+              ],
+              "description": "Shared rules for assessing normality."
+            },
+            "test_selection_logic": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Descriptions of the shared statistical-test selection rules."
+            }
+          },
+          "required": [
+            "missing_data_label",
+            "normality_logic",
+            "test_selection_logic"
+          ],
+          "description": "Defaults shared across journal configurations."
+        },
+        "journals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "journal_id": {
+                "type": "string",
+                "description": "Stable identifier for the journal style."
+              },
+              "display_name": {
+                "type": "string",
+                "description": "Journal name shown in the style selector."
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "source_title": {
+                    "type": "string",
+                    "description": "Title of the source for the journal guidance."
+                  },
+                  "source_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "URL of the source, or null for the generic style."
+                  },
+                  "retrieved_on": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Date the source was retrieved in YYYY-MM-DD format, or null for the generic style."
+                  },
+                  "last_reviewed_on": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "Date the rules were last reviewed in YYYY-MM-DD format."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "Notes about the provenance or interpretation of the rules."
+                  }
+                },
+                "required": [
+                  "source_title",
+                  "source_url",
+                  "retrieved_on",
+                  "last_reviewed_on",
+                  "notes"
+                ],
+                "description": "Source, retrieval date, and review date for the journal rules."
+              },
+              "missing_data_label": {
+                "description": "Text used for unavailable values in this journal style.",
+                "type": "string"
+              },
+              "table_title_template": {
+                "description": "Template used to generate the table title.",
+                "type": "string"
+              },
+              "variable_coding_section_title": {
+                "description": "Heading for coding notes, or null to suppress it.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "data_quality_section_title": {
+                "description": "Heading for data-quality notes, or null to suppress it.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "number_format": {
+                "description": "Numeric precision, thousands separator, and trailing-zero policy.",
+                "type": "object",
+                "properties": {
+                  "thousand_separator": {
+                    "type": "boolean",
+                    "description": "Whether formatted numbers use a thousands separator."
+                  },
+                  "suppress_trailing_zero": {
+                    "type": "boolean",
+                    "description": "Whether trailing decimal zeros are suppressed."
+                  },
+                  "decimal_precision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Default number of decimal places."
+                  }
+                },
+                "required": [
+                  "thousand_separator",
+                  "suppress_trailing_zero",
+                  "decimal_precision"
+                ]
+              },
+              "p_value_formatting": {
+                "type": "object",
+                "properties": {
+                  "leading_zero": {
+                    "type": "boolean",
+                    "description": "Whether P values below one include a leading zero."
+                  },
+                  "max_decimal_places": {
+                    "type": "number",
+                    "description": "Maximum decimal places for P values."
+                  },
+                  "conditional_decimals": {
+                    "description": "Precision or display rules for specified P-value ranges.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "string",
+                          "description": "P-value range to which this rule applies."
+                        },
+                        "decimals": {
+                          "description": "Decimal places to use within the range.",
+                          "type": "number"
+                        },
+                        "display": {
+                          "description": "Literal display to use within the range.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "range"
+                      ]
+                    }
+                  },
+                  "threshold_low": {
+                    "type": "string",
+                    "description": "Display threshold below which P values are shown as a bound."
+                  },
+                  "significant_figures": {
+                    "description": "Configured P-value significant-figure setting.",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "exact_p_values": {
+                    "description": "Whether exact P values are requested.",
+                    "type": "boolean"
+                  },
+                  "decimal_separator": {
+                    "description": "Decimal separator used for P values.",
+                    "type": "string"
+                  },
+                  "italicize_p": {
+                    "type": "boolean",
+                    "description": "Whether the P symbol is italicized."
+                  }
+                },
+                "required": [
+                  "leading_zero",
+                  "max_decimal_places",
+                  "threshold_low",
+                  "italicize_p"
+                ],
+                "description": "Rules for P-value precision, notation, and threshold display."
+              },
+              "summary_statistics": {
+                "type": "object",
+                "properties": {
+                  "continuous_normal": {
+                    "type": "string",
+                    "description": "Summary format for normally distributed continuous variables."
+                  },
+                  "continuous_non_normal": {
+                    "type": "string",
+                    "description": "Summary format for non-normal continuous variables."
+                  },
+                  "continuous_label_template": {
+                    "type": "string",
+                    "description": "Label template for continuous summaries."
+                  },
+                  "iqr_delimiter": {
+                    "type": "string",
+                    "description": "Delimiter between lower and upper quartiles."
+                  },
+                  "categorical": {
+                    "type": "string",
+                    "description": "Summary format for categorical variables."
+                  },
+                  "percentage_decimals": {
+                    "type": "number",
+                    "description": "Default number of decimal places for percentages."
+                  },
+                  "percentage_decimals_rule": {
+                    "description": "Percentage precision rule for small groups.",
+                    "type": "object",
+                    "properties": {
+                      "below_n": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "Group-size threshold for the precision override."
+                      },
+                      "decimals": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "Percentage decimal places below the threshold."
+                      }
+                    },
+                    "required": [
+                      "below_n",
+                      "decimals"
+                    ]
+                  }
+                },
+                "required": [
+                  "continuous_normal",
+                  "continuous_non_normal",
+                  "continuous_label_template",
+                  "iqr_delimiter",
+                  "categorical",
+                  "percentage_decimals"
+                ],
+                "description": "Templates and precision rules for continuous and categorical summaries."
+              },
+              "table_styling": {
+                "type": "object",
+                "properties": {
+                  "bold_headers": {
+                    "type": "boolean",
+                    "description": "Whether table headers are bold."
+                  },
+                  "indent_subgroups": {
+                    "type": "boolean",
+                    "description": "Whether subgroup rows are indented."
+                  },
+                  "row_spacing": {
+                    "type": "string",
+                    "description": "Configured table row spacing."
+                  },
+                  "footnote_sequence": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Order of footnote symbols."
+                  }
+                },
+                "required": [
+                  "bold_headers",
+                  "indent_subgroups",
+                  "row_spacing",
+                  "footnote_sequence"
+                ],
+                "description": "Header, indentation, spacing, and footnote style rules."
+              },
+              "plot_theme": {
+                "type": "object",
+                "properties": {
+                  "seaborn_style": {
+                    "type": "string",
+                    "enum": [
+                      "ticks",
+                      "white",
+                      "whitegrid",
+                      "darkgrid",
+                      "dark"
+                    ],
+                    "description": "Seaborn plot style."
+                  },
+                  "color_palette": {
+                    "minItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Colors used for plotted groups."
+                  },
+                  "font_family": {
+                    "type": "string",
+                    "description": "Figure font family."
+                  },
+                  "font_size_base": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Base figure font size in points."
+                  },
+                  "despine": {
+                    "type": "boolean",
+                    "description": "Whether to remove plot spines."
+                  },
+                  "bar_edge_color": {
+                    "type": "string",
+                    "description": "Color of bar outlines."
+                  },
+                  "bar_edge_linewidth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Width of bar outlines."
+                  },
+                  "line_width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Width of plotted lines."
+                  },
+                  "figure_dpi_screen": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Preview resolution in dots per inch."
+                  },
+                  "figure_dpi_export": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Export resolution in dots per inch."
+                  }
+                },
+                "required": [
+                  "seaborn_style",
+                  "color_palette",
+                  "font_family",
+                  "font_size_base",
+                  "despine",
+                  "bar_edge_color",
+                  "bar_edge_linewidth",
+                  "line_width",
+                  "figure_dpi_screen",
+                  "figure_dpi_export"
+                ],
+                "description": "Colors, fonts, and resolution used for figures."
+              }
+            },
+            "required": [
+              "journal_id",
+              "display_name",
+              "provenance",
+              "p_value_formatting",
+              "summary_statistics",
+              "table_styling",
+              "plot_theme"
+            ]
+          },
+          "description": "Journal-specific formatting and figure configurations."
+        },
+        "logic_mapping": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "type": "string",
+                "description": "Condition under which the mapping applies."
+              },
+              "then": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Formatting settings associated with the condition."
+              }
+            },
+            "required": [
+              "if",
+              "then"
+            ]
+          },
+          "description": "Mapping of formatting conditions to rules."
+        }
+      },
+      "required": [
+        "version",
+        "review_policy",
+        "global_defaults",
+        "journals",
+        "logic_mapping"
+      ],
+      "description": "Versioned journal rules and shared defaults."
+    }
+  },
+  "required": [
+    "EasyTableOne_Ruleset"
+  ],
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/JournalRuleset.schema.json",
+  "title": "Journal Ruleset",
+  "description": "Journal Ruleset data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "version": "3.19.3"
+}

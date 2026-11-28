@@ -314,7 +314,9 @@ test('Synthetic 150k upload is rejected by the row limit when the file is presen
     await page.locator('#fileInput').setInputFiles(filePath);
     const limitMessage = page.getByText(/150,000 data rows.*100,000-row limit/);
     await expect(limitMessage).toBeVisible({ timeout: 120_000 });
-    await expect(page.getByRole('button', { name: 'Continue to sheet & header' })).toBeDisabled();
+    // The file is not stored: the File section stays open and the workflow cannot advance.
+    await expect(page.getByTestId('import-section-file')).toHaveAttribute('data-state', 'active');
+    await expect(page.getByTestId('study-settings-continue')).toHaveCount(0);
     run.error = await limitMessage.textContent() ?? undefined;
   } catch (error) {
     run.status = 'error';

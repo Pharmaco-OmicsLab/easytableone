@@ -28,7 +28,7 @@ function normalizeColumnKey(value: string | null | undefined): string {
   return (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-type GroupOrderValue = string | number;
+type GroupOrderValue = string | number | boolean;
 
 export default function PlanStage({ engineReady = true, engineError = false }: { engineReady?: boolean; engineError?: boolean }) {
   const {
@@ -58,7 +58,7 @@ export default function PlanStage({ engineReady = true, engineError = false }: {
   const [mtc, setMtc] = useState<AnalysisPlan["multipleTestingCorrection"]>(
     () => plan?.multipleTestingCorrection ?? "none",
   );
-  const [displayLevelOverrides, setDisplayLevelOverrides] = useState<Record<string, string | number>>({});
+  const [displayLevelOverrides, setDisplayLevelOverrides] = useState<Record<string, string | number | boolean>>({});
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
@@ -170,7 +170,7 @@ export default function PlanStage({ engineReady = true, engineError = false }: {
         const nextIncluded = previousIncluded.length > 0 ? previousIncluded : allVars.filter(v => v !== defaultGroup);
         setIncludedVariables(nextIncluded);
         initializedVariablesRef.current = true;
-        const previousDisplayLevels: Record<string, string | number> = {};
+        const previousDisplayLevels: Record<string, string | number | boolean> = {};
         for (const [name, config] of Object.entries(plan?.variableConfig ?? {})) {
           if (config.displayLevel !== undefined) previousDisplayLevels[name] = config.displayLevel;
         }
@@ -448,12 +448,12 @@ export default function PlanStage({ engineReady = true, engineError = false }: {
     return counts;
   };
 
-  const displayLevelOptionsFor = (columnName: string): Array<string | number> => {
+  const displayLevelOptionsFor = (columnName: string): Array<string | number | boolean> => {
     const col = schema.columns.find((column) => column.name === columnName);
     const counts = levelCountsFor(columnName);
     const observed = Object.keys(counts);
     const planned = col?.levels?.map((level) => level.code) ?? [];
-    const merged: Array<string | number> = [];
+    const merged: Array<string | number | boolean> = [];
     for (const level of [...planned, ...observed]) {
       if (!merged.some((existing) => String(existing) === String(level))) merged.push(level);
     }
@@ -753,7 +753,10 @@ export default function PlanStage({ engineReady = true, engineError = false }: {
                                     return copy;
                                   });
                                 } else {
-                                  setDisplayLevelOverrides(prev => ({ ...prev, [v]: nextValue }));
+                                  // Keep boolean codes typed so they match the worker's count keys; other codes stay strings as before.
+                                  const matched = options.find((level) => String(level) === nextValue);
+                                  const typedLevel = typeof matched === "boolean" ? matched : nextValue;
+                                  setDisplayLevelOverrides(prev => ({ ...prev, [v]: typedLevel }));
                                 }
                               }}
                               className="max-w-32 rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700"

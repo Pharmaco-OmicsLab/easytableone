@@ -2,10 +2,29 @@ import { describe, expect, it } from "vitest";
 import type { DataQualityRecord } from "../types";
 import { journalRulesets } from "../format/formatTable";
 import { generateReproducibilityJson, toReproducibilityWarning } from "./reproducibilityJson";
+import { ReproducibilityRecordSchema } from "./reproducibilitySchema";
 
 const testJournalId = journalRulesets.EasyTableOne_Ruleset.journals[0].journal_id;
+const validPlan = (extra: Record<string, unknown> = {}) => ({
+  rulesetVersion: "test", appVersion: "test", researchPopulation: "adult" as const,
+  studyDesign: "unspecified" as const, unitSystem: "metric" as const, groupingVariable: "outcome",
+  includedVariables: [], variableConfig: {}, showSMD: false, showPValue: true,
+  multipleTestingCorrection: "none" as const, randomSeed: 42, auditLog: [], ...extra,
+});
+const validResults = { perVariable: [], groups: [], totalN: 0, computeMetadata: { libVersions: {}, seed: 42 } };
+const validTable = { journal: testJournalId, rulesetVersion: "test", title: "Table 1", header: [], rows: [], footnotes: [], methodsParagraph: "" };
 
 describe("toReproducibilityWarning", () => {
+  it("validates a generated record and rejects extra top-level keys", () => {
+    const record = JSON.parse(generateReproducibilityJson({
+      plan: validPlan(), schema: { columns: [] }, results: validResults as any,
+      formattedTable: validTable as any, appVersion: "test", timestamp: "2026-10-01T00:00:00.000Z",
+    }));
+    expect(ReproducibilityRecordSchema.safeParse(record).success).toBe(true);
+    expect(ReproducibilityRecordSchema.safeParse({ ...record, unexpected: true }).success).toBe(false);
+    expect(record.results.perVariable.every((variable: Record<string, unknown>) => !("plotData" in variable))).toBe(true);
+  });
+
   it("includes only the generated level labels and counts for small-category advisories", () => {
     const record: DataQualityRecord = {
       finding: {
@@ -63,10 +82,10 @@ describe("toReproducibilityWarning", () => {
 
   it("records ML modeling metadata without raw fold indices", () => {
     const json = generateReproducibilityJson({
-      plan: { groupingVariable: "outcome" } as any,
+      plan: validPlan(),
       schema: { columns: [] } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-06-29T00:00:00.000Z",
       modelingResults: {
@@ -151,10 +170,10 @@ describe("toReproducibilityWarning", () => {
       fastMode: true,
     };
     const serialize = (imputation: any) => JSON.parse(generateReproducibilityJson({
-      plan: { groupingVariable: "outcome" } as any,
+      plan: validPlan(),
       schema: { columns: [] } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-06-29T00:00:00.000Z",
       modelingResults: {
@@ -185,10 +204,10 @@ describe("toReproducibilityWarning", () => {
 
   it("records logistic validation performance confidence intervals", () => {
     const json = generateReproducibilityJson({
-      plan: { groupingVariable: "outcome" } as any,
+      plan: validPlan(),
       schema: { columns: [] } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-06-29T00:00:00.000Z",
       modelingResults: {
@@ -284,10 +303,10 @@ describe("toReproducibilityWarning", () => {
       fastMode: true,
     };
     const json = generateReproducibilityJson({
-      plan: { groupingVariable: "outcome" } as any,
+      plan: validPlan(),
       schema: { columns: [] } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-06-29T00:00:00.000Z",
       modelingResults: {
@@ -314,7 +333,7 @@ describe("toReproducibilityWarning", () => {
 
   it("does not emit stale display-only review note copy", () => {
     const json = generateReproducibilityJson({
-      plan: { groupingVariable: "group" } as any,
+      plan: validPlan({ groupingVariable: "group" }),
       schema: {
         columns: [{
           name: "ENVHOXY",
@@ -325,8 +344,8 @@ describe("toReproducibilityWarning", () => {
           isWholeNumberNumeric: true,
         }],
       } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-06-29T00:00:00.000Z",
     });
@@ -337,7 +356,7 @@ describe("toReproducibilityWarning", () => {
 
   it("includes missing_code_recoded audit entry in reproducibility JSON", () => {
     const json = generateReproducibilityJson({
-      plan: {
+      plan: validPlan({
         groupingVariable: "group",
         auditLog: [
           {
@@ -346,10 +365,10 @@ describe("toReproducibilityWarning", () => {
             details: { column: "age", codes: "999", count: 3 },
           },
         ],
-      } as any,
+      }),
       schema: { columns: [] } as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: testJournalId, rulesetVersion: "test" } as any,
+      results: validResults as any,
+      formattedTable: validTable as any,
       appVersion: "test",
       timestamp: "2026-09-28T00:00:00.000Z",
     });

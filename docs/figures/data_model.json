@@ -1,0 +1,596 @@
+{
+  "canvas": {
+    "width": 960,
+    "height": 900
+  },
+  "boxes": [
+    {
+      "name": "DataFrame",
+      "x": 60,
+      "y": 20,
+      "width": 355,
+      "height": 110,
+      "fields": [
+        {
+          "field": "columns",
+          "type": "Column [1..*]"
+        },
+        {
+          "field": "rows",
+          "type": "Cell [n×p]"
+        },
+        {
+          "field": "meta",
+          "type": "ParseMetadata"
+        }
+      ]
+    },
+    {
+      "name": "Schema",
+      "x": 60,
+      "y": 170,
+      "width": 355,
+      "height": 110,
+      "fields": [
+        {
+          "field": "columns",
+          "type": "SchemaColumn [1..*]"
+        },
+        {
+          "field": "dictionarySource",
+          "type": "string"
+        },
+        {
+          "field": "dictionaryFingerprint",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AnalysisPlan",
+      "x": 60,
+      "y": 320,
+      "width": 355,
+      "height": 170,
+      "fields": [
+        {
+          "field": "groupingVariable",
+          "type": "string"
+        },
+        {
+          "field": "includedVariables",
+          "type": "string [0..*]"
+        },
+        {
+          "field": "variableConfig",
+          "type": "VariableConfig [per variable]"
+        },
+        {
+          "field": "auditLog",
+          "type": "AuditEntry [0..*]"
+        },
+        {
+          "field": "multipleTestingCorrection",
+          "type": "string"
+        },
+        {
+          "field": "randomSeed",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "StatisticalResults",
+      "x": 560,
+      "y": 320,
+      "width": 355,
+      "height": 130,
+      "fields": [
+        {
+          "field": "perVariable",
+          "type": "VariableResult [1..*]"
+        },
+        {
+          "field": "groups",
+          "type": "Group [1..*]"
+        },
+        {
+          "field": "totalN",
+          "type": "number"
+        },
+        {
+          "field": "computeMetadata",
+          "type": "ComputeMetadata"
+        }
+      ]
+    },
+    {
+      "name": "JournalRuleset",
+      "x": 560,
+      "y": 20,
+      "width": 355,
+      "height": 130,
+      "fields": [
+        {
+          "field": "version",
+          "type": "string"
+        },
+        {
+          "field": "journals",
+          "type": "JournalConfig [1..*]"
+        },
+        {
+          "field": "global_defaults",
+          "type": "GlobalDefaults"
+        },
+        {
+          "field": "review_policy",
+          "type": "ReviewPolicy"
+        }
+      ]
+    },
+    {
+      "name": "FormattedTable",
+      "x": 560,
+      "y": 530,
+      "width": 355,
+      "height": 170,
+      "fields": [
+        {
+          "field": "journal",
+          "type": "string"
+        },
+        {
+          "field": "title",
+          "type": "string"
+        },
+        {
+          "field": "header",
+          "type": "string [1..*]"
+        },
+        {
+          "field": "rows",
+          "type": "Row [0..*]"
+        },
+        {
+          "field": "footnotes",
+          "type": "Footnote [0..*]"
+        },
+        {
+          "field": "methodsParagraph",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ModelingResults",
+      "x": 60,
+      "y": 560,
+      "width": 355,
+      "height": 130,
+      "fields": [
+        {
+          "field": "setup",
+          "type": "ModelingSetup"
+        },
+        {
+          "field": "logistic",
+          "type": "LogisticResult | null"
+        },
+        {
+          "field": "ml",
+          "type": "MlResult | null"
+        },
+        {
+          "field": "generatedAt",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ReproducibilityRecord",
+      "x": 560,
+      "y": 720,
+      "width": 355,
+      "height": 170,
+      "fields": [
+        {
+          "field": "analysisPlan",
+          "type": "AnalysisPlan"
+        },
+        {
+          "field": "schema",
+          "type": "Schema"
+        },
+        {
+          "field": "results",
+          "type": "StatisticalResults"
+        },
+        {
+          "field": "formattedTable",
+          "type": "FormattedTable"
+        },
+        {
+          "field": "modeling",
+          "type": "Modeling summary [0..1]"
+        },
+        {
+          "field": "generatedAt",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "inference",
+      "sources": [
+        "DataFrame"
+      ],
+      "target": "Schema",
+      "label": "inferred",
+      "labelAt": [
+        240,
+        150
+      ],
+      "labelWidth": 76,
+      "paths": [
+        {
+          "points": [
+            [
+              240,
+              130
+            ],
+            [
+              240,
+              170
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "sources": [
+        "Schema"
+      ],
+      "target": "AnalysisPlan",
+      "label": "configures",
+      "labelAt": [
+        240,
+        300
+      ],
+      "labelWidth": 86,
+      "paths": [
+        {
+          "points": [
+            [
+              240,
+              280
+            ],
+            [
+              240,
+              320
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "sources": [
+        "DataFrame",
+        "AnalysisPlan"
+      ],
+      "target": "StatisticalResults",
+      "label": "computed in worker",
+      "labelAt": [
+        615,
+        200
+      ],
+      "labelWidth": 142,
+      "paths": [
+        {
+          "points": [
+            [
+              415,
+              75
+            ],
+            [
+              530,
+              75
+            ],
+            [
+              530,
+              180
+            ],
+            [
+              530,
+              220
+            ],
+            [
+              530,
+              340
+            ],
+            [
+              560,
+              340
+            ]
+          ],
+          "arrow": true
+        },
+        {
+          "points": [
+            [
+              415,
+              370
+            ],
+            [
+              560,
+              370
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "modeling",
+      "sources": [
+        "DataFrame",
+        "Schema"
+      ],
+      "target": "ModelingResults",
+      "label": "optional modeling 0..1",
+      "labelAt": [
+        130,
+        510
+      ],
+      "labelWidth": 158,
+      "paths": [
+        {
+          "points": [
+            [
+              60,
+              100
+            ],
+            [
+              40,
+              100
+            ],
+            [
+              40,
+              510
+            ],
+            [
+              220,
+              510
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              60,
+              220
+            ],
+            [
+              20,
+              220
+            ],
+            [
+              20,
+              530
+            ],
+            [
+              220,
+              530
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              220,
+              510
+            ],
+            [
+              220,
+              560
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "statistics-format",
+      "sources": [
+        "StatisticalResults"
+      ],
+      "target": "FormattedTable",
+      "label": "formatted into",
+      "labelAt": [
+        745,
+        490
+      ],
+      "labelWidth": 108,
+      "paths": [
+        {
+          "points": [
+            [
+              740,
+              450
+            ],
+            [
+              740,
+              530
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "journal-format",
+      "sources": [
+        "JournalRuleset"
+      ],
+      "target": "FormattedTable",
+      "label": "styles",
+      "labelAt": [
+        900,
+        490
+      ],
+      "labelWidth": 80,
+      "paths": [
+        {
+          "points": [
+            [
+              915,
+              85
+            ],
+            [
+              940,
+              85
+            ],
+            [
+              940,
+              470
+            ],
+            [
+              940,
+              510
+            ],
+            [
+              940,
+              615
+            ],
+            [
+              915,
+              615
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    },
+    {
+      "id": "aggregate",
+      "sources": [
+        "AnalysisPlan",
+        "Schema",
+        "StatisticalResults (aggregate only)",
+        "FormattedTable",
+        "ModelingResults (summary, 0..1)"
+      ],
+      "target": "ReproducibilityRecord",
+      "label": "aggregated into",
+      "labelAt": [
+        500,
+        715
+      ],
+      "labelWidth": 112,
+      "extraLabels": [
+        {
+          "text": "0..1",
+          "at": [
+            458,
+            635
+          ],
+          "width": 42
+        }
+      ],
+      "paths": [
+        {
+          "points": [
+            [
+              415,
+              220
+            ],
+            [
+              500,
+              220
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              560,
+              410
+            ],
+            [
+              500,
+              410
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              415,
+              465
+            ],
+            [
+              500,
+              465
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              560,
+              675
+            ],
+            [
+              500,
+              675
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              415,
+              635
+            ],
+            [
+              500,
+              635
+            ]
+          ]
+        },
+        {
+          "points": [
+            [
+              500,
+              220
+            ],
+            [
+              500,
+              700
+            ],
+            [
+              500,
+              730
+            ],
+            [
+              500,
+              770
+            ],
+            [
+              560,
+              770
+            ]
+          ],
+          "arrow": true
+        }
+      ]
+    }
+  ],
+  "auxiliarySources": []
+}

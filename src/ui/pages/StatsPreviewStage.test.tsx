@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as formatter from '../../core/format/formatTable';
+import { ContractViolationError } from '../../core/types/contract';
 import StatsPreviewStage from './StatsPreviewStage';
 import { useStore } from '../../store';
 
@@ -44,6 +46,18 @@ function seedPreviewStore(perVariableStats: any[] = []) {
 }
 
 describe('StatsPreviewStage — Statistical Review', () => {
+  it('shows contract failures in the error banner', () => {
+    seedPreviewStore([]);
+    const spy = vi.spyOn(formatter, 'formatTable').mockImplementation(() => {
+      throw new ContractViolationError('FormattedTable', [{ code: 'custom', path: ['rows', 0, 'cells'], message: 'Missing cells' }]);
+    });
+    render(<StatsPreviewStage />);
+    expect(screen.getByRole('alert').textContent).toContain('Internal consistency check failed (FormattedTable)');
+    expect(screen.getByRole('alert').textContent).toContain('rows.0.cells');
+    expect(screen.getByTestId('enable-modeling').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByTestId('stats-continue-format-export').getAttribute('aria-disabled')).toBe('true');
+    spy.mockRestore();
+  });
   it('renders the statistical glossary controls and explanatory text', () => {
     seedPreviewStore([]);
     render(<StatsPreviewStage />);

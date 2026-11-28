@@ -32,6 +32,13 @@ function makeMinimalResult(testOverrides: Record<string, unknown> = {}): unknown
 }
 
 describe("Type Contracts", () => {
+  it("does not traverse observation-level plotting payloads", () => {
+    const plotData = new Proxy({}, { get() { throw new Error("plotData was traversed"); } });
+    const result = makeMinimalResult() as any;
+    result.perVariable = [{ variable: "x", summaryByGroup: {}, overallSummary: {}, test: { name: "none", statistic: null, pValue: null }, notes: [], plotData }];
+    const parsed = t.StatisticalResultsSchema.parse(result);
+    expect(parsed.perVariable[0].plotData).toBe(plotData);
+  });
   it("should validate DataFrame", () => {
     const data = {
       columns: [{ originalName: "A", name: "A" }],
@@ -174,13 +181,14 @@ describe("Type Contracts", () => {
     expect(parsed.perVariable[0].test.pValue).toBeNull();
   });
 
-  it('AuditEntry rejects nested object in details (privacy guardrail)', () => {
-    const bad = {
+  it('AuditEntry accepts nested JSON details and rejects non-JSON values', () => {
+    const entry = {
       timestamp: '2026-04-30T00:00:00Z',
       action: 'schema_override',
-      details: { rawRow: { col1: 'sensitive', col2: 42 } },  // nested
+      details: { recode: { column: 'group', mapping: { ' A ': 'A' } } },
     };
-    expect(() => t.AuditEntrySchema.parse(bad)).toThrow();
+    expect(t.AuditEntrySchema.parse(entry)).toEqual(entry);
+    expect(t.AuditEntrySchema.safeParse({ ...entry, details: { invalid: () => 1 } }).success).toBe(false);
   });
 
   it('AuditEntry accepts flat details', () => {

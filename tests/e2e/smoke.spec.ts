@@ -1,15 +1,17 @@
 import { test, expect } from "@playwright/test";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
+import * as path from "node:path";
 import {
   chooseGrouping,
   continueToFormatExport,
   dismissWelcome,
+  HF_CSV,
+  importDictionary,
   openApp,
   proceedFromQa,
   proceedFromSchema,
   resolveAmbiguousTypes,
   runStats,
-  skipDictionary,
   uploadDataset,
 } from "./helpers/workflow";
 
@@ -18,13 +20,13 @@ import {
 // ImportStage.tsx is the source of truth when this flow changes.
 // The reusable steps live in ./helpers/workflow.ts (shared with data-locality.spec.ts).
 test("End-to-end smoke test for DOCX export", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openApp(page);
   await dismissWelcome(page);
 
   await uploadDataset(page);
-  await skipDictionary(page);
+  await importDictionary(page);
 
   await resolveAmbiguousTypes(page);
   await proceedFromSchema(page);
@@ -49,4 +51,43 @@ test("End-to-end smoke test for DOCX export", async ({ page }) => {
   const downloadPath = await download.path();
   expect(downloadPath).toBeTruthy();
   expect((await stat(downloadPath!)).size).toBeGreaterThan(0);
+
+  const firstReproDownloadPromise = page.waitForEvent("download");
+  await page.getByTestId("download-repro-json").click();
+  const firstReproDownload = await firstReproDownloadPromise;
+  const firstReproPath = await firstReproDownload.path();
+  expect(firstReproPath).toBeTruthy();
+  const firstRepro = JSON.parse(await readFile(firstReproPath!, "utf8"));
+  const firstAuditText = JSON.stringify(firstRepro.analysisPlan.auditLog);
+  expect(firstAuditText).toContain("heart_failure_dictionary.csv");
+
+  await page.getByRole("button", { name: /1\. Import data/ }).click();
+  await page.getByRole("button", { name: "Replace" }).click();
+  const sampleDir = path.dirname(HF_CSV);
+  await uploadDataset(page, path.join(sampleDir, "synthetic_edge_cases.csv"));
+  await importDictionary(page, path.join(sampleDir, "synthetic_edge_cases_dictionary.csv"));
+  await resolveAmbiguousTypes(page);
+  await proceedFromSchema(page);
+  const reviewAcknowledgments = page.getByRole("checkbox", { name: "I acknowledge this issue" });
+  for (let index = 0; index < await reviewAcknowledgments.count(); index++) {
+    await reviewAcknowledgments.nth(index).check();
+  }
+  await proceedFromQa(page);
+  await chooseGrouping(page, "group");
+  await page.getByRole("checkbox", { name: "I acknowledge this group size warning and want to proceed" }).check();
+  await runStats(page);
+  await continueToFormatExport(page);
+
+  const secondReproDownloadPromise = page.waitForEvent("download");
+  await page.getByTestId("download-repro-json").click();
+  const secondReproDownload = await secondReproDownloadPromise;
+  const secondReproPath = await secondReproDownload.path();
+  expect(secondReproPath).toBeTruthy();
+  const secondRepro = JSON.parse(await readFile(secondReproPath!, "utf8"));
+  const secondAuditText = JSON.stringify(secondRepro.analysisPlan.auditLog);
+  expect(secondRepro.analysisPlan.includedVariables).toContain("cont_normal");
+  expect(secondRepro.analysisPlan.includedVariables).not.toContain("anaemia");
+  expect(secondAuditText).not.toContain("heart_failure_dictionary.csv");
+  expect(secondAuditText).not.toContain("heart_failure_clinical_records_dataset.csv");
+  expect(secondAuditText).toContain("synthetic_edge_cases_dictionary.csv");
 });

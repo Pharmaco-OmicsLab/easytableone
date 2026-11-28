@@ -13,21 +13,21 @@ export function validateGroupingVariable(schema: Schema, groupingVariable: strin
   }
 }
 
-export function defaultGroupOrder(schema: Schema, dataFrame: DataFrame, groupingVar: string): Array<string | number> {
+export function defaultGroupOrder(schema: Schema, dataFrame: DataFrame, groupingVar: string): Array<string | number | boolean> {
   const col = schema.columns.find((c) => c.name === groupingVar)!;
   const colIdx = dataFrame.columns.findIndex((c) => c.name === groupingVar);
-  const present = new Set<string | number>();
+  const present = new Set<string | number | boolean>();
   for (const row of dataFrame.rows) {
     const v = row[colIdx];
     if (v !== null && v !== undefined && !Number.isNaN(v as number)) {
-      present.add(v as string | number);
+      present.add(v);
     }
   }
   const presentArr = [...present];
 
   // If schema levels exist, sort by their order
   if (col.levels && col.levels.length > 0) {
-    const orderMap = new Map<string | number, number>();
+    const orderMap = new Map<string | number | boolean, number>();
     col.levels.forEach((l, idx) => {
       orderMap.set(l.code, l.order ?? idx);
     });

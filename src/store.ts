@@ -10,6 +10,8 @@ import type { PolishFinding } from "./core/qa/polishRegistry";
 import { recodeToMissing } from "./core/qa/missingCodes";
 import { computeModelingFingerprint } from "./core/modeling/types";
 import { MAX_DATA_ROWS, describeRowLimitExceeded } from "./core/performance/largeDatasetGuardrails";
+import { SchemaSchema } from "./core/types";
+import { assertContract, ContractViolationError } from "./core/types/contract";
 
 export function computeDataFingerprint(data: DataFrame | null): string {
   if (!data) return "no-data";
@@ -64,10 +66,14 @@ interface AppState {
 
   data: DataFrame | null;
   setData: (data: DataFrame | null) => boolean;
+  loadedDatasetKey: string | null;
+  setLoadedDatasetKey: (key: string | null) => void;
+  /** Clears every dataset-bound analysis field. `keepWorkbook` keeps the parsed workbook's sheet list, sheet and header row (a new sheet or header of the same file). */
+  resetForNewDataset: (options?: { keepWorkbook?: boolean }) => void;
 
   schema: Schema | null;
-  setSchema: (schema: Schema | null) => void;
-  updateSchemaColumn: (name: string, update: Partial<SchemaColumn>) => void;
+  setSchema: (schema: Schema | null) => boolean;
+  updateSchemaColumn: (name: string, update: Partial<SchemaColumn>) => boolean;
   edaResults: EDAResults | null;
   setEdaResults: (results: EDAResults | null) => void;
   modelingEnabled: boolean;
@@ -152,6 +158,28 @@ export const useStore = create<AppState>((set) => ({
   setHeaderRowIndex: (headerRowIndex) => set({ headerRowIndex }),
 
   data: null,
+  loadedDatasetKey: null,
+  setLoadedDatasetKey: (loadedDatasetKey) => set({ loadedDatasetKey }),
+  resetForNewDataset: (options) => set({
+    data: null,
+    schema: null,
+    plan: null,
+    draftGroupingVariable: null,
+    outlierActions: {},
+    stats: null,
+    edaResults: null,
+    modelingEnabled: false,
+    modelingSetup: null,
+    modelingResults: null,
+    qaReport: null,
+    dataQualityFindings: [],
+    dataQualityRecords: [],
+    dismissedPolishFindings: new Set(),
+    ordinalReorderFocusColumn: null,
+    auditLog: [],
+    ...(options?.keepWorkbook ? {} : { sheets: [], selectedSheet: null, headerRowIndex: 0 }),
+    error: null,
+  }),
   setData: (data) => {
     if (data && data.rows.length > MAX_DATA_ROWS) {
       set({ data: null, error: describeRowLimitExceeded(data.rows.length) });
@@ -165,22 +193,39 @@ export const useStore = create<AppState>((set) => ({
   },
 
   schema: null,
-  setSchema: (schema) =>
+  setSchema: (schema) => {
+    let success = true;
     set((state) => {
+      try {
+      if (schema) schema = assertContract(SchemaSchema, schema, "Schema");
       const changed = computeModelingFingerprint(state.data, state.schema) !== computeModelingFingerprint(state.data, schema);
-      return changed ? { schema, edaResults: null, modelingSetup: null, modelingResults: null } : { schema };
-    }),
-  updateSchemaColumn: (name, update) =>
+      return changed ? { schema, error: null, edaResults: null, modelingSetup: null, modelingResults: null } : { schema, error: null };
+      } catch (error) {
+        if (error instanceof ContractViolationError) { success = false; return { error: error.message }; }
+        throw error;
+      }
+    });
+    return success;
+  },
+  updateSchemaColumn: (name, update) => {
+    let success = true;
     set((state) => {
+      try {
       if (!state.schema) return state;
       const oldFingerprint = computeModelingFingerprint(state.data, state.schema);
       const columns = state.schema.columns.map((c) => (
         c.name === name ? { ...c, ...update } : c
       ));
-      const schema = { ...state.schema, columns };
+      const schema = assertContract(SchemaSchema, { ...state.schema, columns }, "Schema");
       const changed = oldFingerprint !== computeModelingFingerprint(state.data, schema);
-      return changed ? { schema, edaResults: null, modelingSetup: null, modelingResults: null } : { schema };
-    }),
+      return changed ? { schema, error: null, edaResults: null, modelingSetup: null, modelingResults: null } : { schema, error: null };
+      } catch (error) {
+        if (error instanceof ContractViolationError) { success = false; return { error: error.message }; }
+        throw error;
+      }
+    });
+    return success;
+  },
   edaResults: null,
   setEdaResults: (edaResults) => set({ edaResults }),
   modelingEnabled: false,
@@ -294,6 +339,7 @@ export const useStore = create<AppState>((set) => ({
 
   applyPolishFinding: (finding, canonical) =>
     set((state) => {
+      try {
       if (!state.data || !state.schema) return {};
 
       const detector = POLISH_REGISTRY.find((d) => d.id === finding.detectorId);
@@ -333,7 +379,7 @@ export const useStore = create<AppState>((set) => ({
         ];
 
         return {
-          schema: { ...state.schema, columns: nextColumns },
+          schema: assertContract(SchemaSchema, { ...state.schema, columns: nextColumns }, "Schema"),
           ordinalReorderFocusColumn: result.column,
           auditLog: nextAuditLog,
           edaResults: null,
@@ -345,7 +391,7 @@ export const useStore = create<AppState>((set) => ({
       const auditMsg = `Applied polish: ${result.auditDescriptor}`;
       const nextAuditLog = [
         ...state.auditLog,
-        { timestamp, action: auditMsg, details: { detectorId: finding.detectorId, variable: finding.variable, recode: result.recode as any } }
+        { timestamp, action: auditMsg, details: { detectorId: finding.detectorId, variable: finding.variable, recode: { ...result.recode } } }
       ];
 
       const record: DataQualityRecord = {
@@ -368,17 +414,22 @@ export const useStore = create<AppState>((set) => ({
 
       return {
         data: result.df,
-        schema: result.schema,
+        schema: assertContract(SchemaSchema, result.schema, "Schema"),
         auditLog: nextAuditLog,
         dataQualityRecords: [...state.dataQualityRecords, record],
         edaResults: null,
         modelingSetup: null,
         modelingResults: null,
       };
+      } catch (error) {
+        if (error instanceof ContractViolationError) return { error: error.message };
+        throw error;
+      }
     }),
 
   applyMissingCodeRecode: (column, codes) =>
     set((state) => {
+      try {
       if (!state.data || !state.schema) return {};
 
       const result = recodeToMissing(state.data, state.schema, column, codes);
@@ -445,7 +496,7 @@ export const useStore = create<AppState>((set) => ({
 
       return {
         data: result.df,
-        schema: result.schema,
+        schema: assertContract(SchemaSchema, result.schema, "Schema"),
         auditLog: [...state.auditLog, auditEntry],
         dataQualityRecords: nextRecords,
         edaResults: null,
@@ -453,6 +504,10 @@ export const useStore = create<AppState>((set) => ({
         modelingResults: null,
         stats: null,
       };
+      } catch (error) {
+        if (error instanceof ContractViolationError) return { error: error.message };
+        throw error;
+      }
     }),
 
   tutorialOpen: false,

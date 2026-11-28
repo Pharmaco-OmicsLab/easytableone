@@ -2,8 +2,8 @@ import type { Schema, DataFrame } from '../types';
 
 export interface DictionaryViolation {
   columnName: string;
-  declaredCodes: Array<string | number>;
-  undeclaredValues: Array<{ value: string | number; rowIndices: number[]; count: number }>;
+  declaredCodes: Array<string | number | boolean>;
+  undeclaredValues: Array<{ value: string | number | boolean; rowIndices: number[]; count: number }>;
   resolutionStatus: 'unresolved' | 'reupload_pending' | 'treat_as_missing' | 'levels_added';
 }
 
@@ -39,7 +39,7 @@ export function scanDictionaryCompliance(
         .filter((n) => !isNaN(n)),
     );
 
-    const undeclared = new Map<string, { value: string | number; rowIndices: number[] }>();
+    const undeclared = new Map<string, { value: string | number | boolean; rowIndices: number[] }>();
     for (let i = 0; i < dataFrame.rows.length; i++) {
       const v = dataFrame.rows[i][colIdx];
       if (v === null || v === undefined || v === '') continue;
@@ -52,7 +52,7 @@ export function scanDictionaryCompliance(
       if (existing) {
         existing.rowIndices.push(i);
       } else {
-        undeclared.set(sKey, { value: v as string | number, rowIndices: [i] });
+        undeclared.set(sKey, { value: v, rowIndices: [i] });
       }
     }
 

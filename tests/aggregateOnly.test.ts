@@ -10,6 +10,7 @@
 // its own explicit timeout.
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 import { toAggregateResults } from "../src/core/export/aggregateOnly";
 import { generateReproducibilityJson } from "../src/core/export/reproducibilityJson";
@@ -19,10 +20,22 @@ import { inferSchema } from "../src/core/schema/inference";
 import { runTable1 } from "../src/core/stats/runTable1";
 import type { DataFrame, FormattedTable, Schema, StatisticalResults } from "../src/core/types";
 import { pyodideClient } from "../src/workers/pyodide.client";
+import * as XLSX from "xlsx";
+import { parseXLSXSheet } from "../src/core/parser/xlsx";
+import { formatTable } from "../src/core/format/formatTable";
+import { StatisticalResultsSchema } from "../src/core/types";
+import { journalRulesets } from "../src/core/format/formatTable";
 
 const MAX_ARRAY_LENGTH = 100;
 const HF_CSV = path.resolve(__dirname, "../public/samples/heart_failure_clinical_records_dataset.csv");
 const SIZE_LIMIT_BYTES = 100_000;
+const require = createRequire(import.meta.url);
+const contractPlan = (groupingVariable: string) => ({
+  rulesetVersion: "1.0", appVersion: "test", researchPopulation: "adult" as const,
+  studyDesign: "unspecified" as const, unitSystem: "metric" as const, groupingVariable,
+  includedVariables: [], variableConfig: {}, showSMD: true, showPValue: true,
+  multipleTestingCorrection: "none" as const, randomSeed: 42, auditLog: [],
+});
 
 /**
  * Allowlist of arrays with length >= MAX_ARRAY_LENGTH that may legitimately appear in an
@@ -111,7 +124,7 @@ describe("Phase 51 R1 Step 1 - aggregate-only (synthetic, no Pyodide)", () => {
 
   it("generateReproducibilityJson output is aggregate-only and states so", () => {
     const text = generateReproducibilityJson({
-      plan: { groupingVariable: "DEATH_EVENT", auditLog: [] } as any,
+      plan: contractPlan("DEATH_EVENT"),
       schema: { columns: [] },
       results: syntheticResults(150),
       formattedTable: stubTable,
@@ -132,6 +145,19 @@ describe("Phase 51 R1 Step 1 - aggregate-only (Heart Failure, n = 299, Pyodide)"
 
   const continuous = ["age", "creatinine_phosphokinase", "ejection_fraction", "platelets", "serum_creatinine", "serum_sodium"];
   const categorical = ["anaemia", "diabetes", "high_blood_pressure", "sex", "smoking"];
+
+  it("runs boolean XLSX levels through the real worker and reproducibility export", async () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["group", "flag"], [true, false], [false, true], [true, true], [false, false]]), "Data");
+    const frame = parseXLSXSheet(workbook, "Data", 0, "boolean.xlsx");
+    const inferred = { columns: inferSchema(frame) };
+    const plan = { ...contractPlan("group"), includedVariables: ["flag"], variableConfig: { flag: { label: "flag", treatAs: "binary" as const, missingness: "drop_row" as const, referenceLevel: false, displayLevel: true, levelOrder: [false, true] } } };
+    const result = await runTable1(frame, plan);
+    const table = formatTable(result, "NEJM", plan, inferred, "test");
+    const exported = JSON.parse(generateReproducibilityJson({ plan, schema: inferred, results: result, formattedTable: table, appVersion: "test" }));
+    expect(exported.schema.columns.find((column: any) => column.name === "flag").levels.map((level: any) => level.code)).toEqual([false, true]);
+    expect(exported.analysisPlan.variableConfig.flag.referenceLevel).toBe(false);
+  }, 120_000);
 
   beforeAll(async () => {
     const buffer = fs.readFileSync(HF_CSV);
@@ -169,9 +195,18 @@ describe("Phase 51 R1 Step 1 - aggregate-only (Heart Failure, n = 299, Pyodide)"
     expect((age?.plotData as any)?.qq?.points).toHaveLength(299);
   }, 120_000);
 
+  it("measures Heart Failure StatisticalResults schema validation overhead", () => {
+    const start = performance.now();
+    const parsed = StatisticalResultsSchema.safeParse(stats);
+    const elapsedMs = performance.now() - start;
+    expect(parsed.success).toBe(true);
+    process.stderr.write(`[data-model] Heart Failure StatisticalResults validation: ${elapsedMs.toFixed(2)} ms\n`);
+    expect(elapsedMs).toBeLessThan(50);
+  });
+
   it("reproducibility.json (statistics only) is aggregate-only and under 100 kB", () => {
     const text = generateReproducibilityJson({
-      plan: { groupingVariable: "DEATH_EVENT", includedVariables: [], variableConfig: {}, auditLog: [] } as any,
+      plan: contractPlan("DEATH_EVENT"),
       schema,
       results: stats,
       formattedTable: stubTable,
@@ -211,7 +246,7 @@ describe("Phase 51 R1 Step 1 - aggregate-only (Heart Failure, n = 299, Pyodide)"
       generatedAt: "2026-10-01T00:00:00.000Z",
     };
     const text = generateReproducibilityJson({
-      plan: { groupingVariable: "DEATH_EVENT", includedVariables: [], variableConfig: {}, auditLog: [] } as any,
+      plan: contractPlan("DEATH_EVENT"),
       schema,
       results: stats,
       formattedTable: stubTable,
@@ -227,4 +262,21 @@ describe("Phase 51 R1 Step 1 - aggregate-only (Heart Failure, n = 299, Pyodide)"
     console.log(`[aggregateOnly] HF reproducibility.json (ridge modeling): ${bytes} bytes`);
     expect(bytes).toBeLessThan(SIZE_LIMIT_BYTES);
   }, 180_000);
+
+  it("validates a Heart Failure reproducibility record and ruleset with AJV", async () => {
+    const text = generateReproducibilityJson({
+      plan: contractPlan("DEATH_EVENT"), schema, results: stats, formattedTable: stubTable,
+      appVersion: "test", timestamp: "2026-10-01T00:00:00.000Z",
+    });
+    const record = JSON.parse(text);
+    const readSchema = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../schemas/${name}.schema.json`), "utf8"));
+    const Ajv2020 = require("ajv/dist/2020.js").default ?? require("ajv/dist/2020.js");
+    const addFormats = require("ajv-formats").default ?? require("ajv-formats");
+    const ajv = new Ajv2020({ allErrors: true, strict: false });
+    addFormats(ajv);
+    const validateRecord = ajv.compile(readSchema("ReproducibilityRecord"));
+    expect(validateRecord(record), JSON.stringify(validateRecord.errors)).toBe(true);
+    const validateRuleset = ajv.compile(readSchema("JournalRuleset"));
+    expect(validateRuleset(journalRulesets), JSON.stringify(validateRuleset.errors)).toBe(true);
+  }, 120_000);
 });

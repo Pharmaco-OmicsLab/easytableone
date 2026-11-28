@@ -1,5 +1,5 @@
 This document explains the versioned journal-formatting ruleset contract.
-It describes release v3.41 (Phase 51 Round 3 Part B).
+This document describes EasyTableOne v3.19.3.
 
 # Journal rulesets
 

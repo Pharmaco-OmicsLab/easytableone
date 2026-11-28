@@ -1,7 +1,8 @@
 import { pyodideClient } from "../../workers/pyodide.client";
 import type { AnalysisPlan, DataFrame, RecomputeVariableResult, StatisticalResults, TestMethod } from "../types";
-import { RecomputeVariableResultSchema, StatisticalResultsSchema } from "../types";
+import { AnalysisPlanSchema, RecomputeVariableResultSchema, StatisticalResultsSchema } from "../types";
 import { sha256Hex } from "../../lib/hash";
+import { assertContract, parseContract } from "../types/contract";
 
 async function computeDerivedSeed(data: DataFrame, plan: AnalysisPlan): Promise<number> {
   const groupColIndex = data.columns.findIndex((c) => c.name === plan.groupingVariable);
@@ -34,6 +35,7 @@ async function computeDerivedSeed(data: DataFrame, plan: AnalysisPlan): Promise<
  * user seeds are preserved. A malformed engine response rejects with the schema paths instead of returning partial results.
  */
 export async function runTable1(data: DataFrame, plan: AnalysisPlan): Promise<StatisticalResults> {
+  plan = assertContract(AnalysisPlanSchema, plan, "AnalysisPlan");
   await pyodideClient.isReady();
 
   let effectivePlan = plan;
@@ -57,17 +59,7 @@ export async function runTable1(data: DataFrame, plan: AnalysisPlan): Promise<St
   }
 
   // (S-11) removed defensive computeMetadata fallback — Zod will surface missing fields
-  const parseResult = StatisticalResultsSchema.safeParse(resultObj);
-
-  if (!parseResult.success) {
-    // (S-9) surface detailed field-level issues instead of a single opaque message
-    const issueDetails = parseResult.error.issues
-      .map((i) => `  - ${i.path.join(".") || "<root>"}: ${i.message}`)
-      .join("\n");
-    throw new Error(`Statistical engine output did not match expected schema:\n${issueDetails}`);
-  }
-
-  return parseResult.data;
+  return parseContract(StatisticalResultsSchema, resultObj, "StatisticalResults");
 }
 
 
@@ -84,6 +76,7 @@ export async function recomputeVariable(
   variable: string,
   method?: TestMethod,
 ): Promise<StatisticalResults["perVariable"][0]> {
+  plan = assertContract(AnalysisPlanSchema, plan, "AnalysisPlan");
   await pyodideClient.isReady();
 
   let effectivePlan = plan;
@@ -119,16 +112,8 @@ export async function recomputeVariable(
     throw new Error(`Failed to parse statistical engine output for recompute: ${message}`);
   }
 
-  const parseResult = RecomputeVariableResultSchema.safeParse(resultObj);
-
-  if (!parseResult.success) {
-    const issueDetails = parseResult.error.issues
-      .map((i) => `  - ${i.path.join(".") || "<root>"}: ${i.message}`)
-      .join("\n");
-    throw new Error(`Statistical engine recompute output did not match expected schema:\n${issueDetails}`);
-  }
-
-  return "result" in parseResult.data ? parseResult.data.result : parseResult.data;
+  const parsed = parseContract(RecomputeVariableResultSchema, resultObj, "RecomputeVariableResult");
+  return "result" in parsed ? parsed.result : parsed;
 }
 
 
@@ -144,6 +129,7 @@ export async function recomputeVariableWithAdjustments(
   variable: string,
   method?: TestMethod,
 ): Promise<RecomputeVariableResult> {
+  plan = assertContract(AnalysisPlanSchema, plan, "AnalysisPlan");
   await pyodideClient.isReady();
 
   let effectivePlan = plan;
@@ -175,13 +161,5 @@ export async function recomputeVariableWithAdjustments(
     throw new Error(`Failed to parse statistical engine output for recompute: ${message}`);
   }
 
-  const parseResult = RecomputeVariableResultSchema.safeParse(resultObj);
-  if (!parseResult.success) {
-    const issueDetails = parseResult.error.issues
-      .map((i) => `  - ${i.path.join(".") || "<root>"}: ${i.message}`)
-      .join("\n");
-    throw new Error(`Statistical engine recompute output did not match expected schema:\n${issueDetails}`);
-  }
-
-  return parseResult.data;
+  return parseContract(RecomputeVariableResultSchema, resultObj, "RecomputeVariableResult");
 }

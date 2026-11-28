@@ -15,21 +15,23 @@ import EmptyState from "../components/EmptyState";
 import StepHeader from "../layout/StepHeader";
 import StepActionBar from "../layout/StepActionBar";
 import { DiagnosticThumbnail } from "../components/DiagnosticThumbnail";
+import { ContractViolationError } from "../../core/types/contract";
 
 export default function StatsPreviewStage() {
   const { stats, schema, plan, journalId, setStage, setModelingEnabled, setPlan, dataQualityRecords, qaReport } = useStore();
   const [baselineAdviceDismissed, setBaselineAdviceDismissed] = useState(false);
   const [selectedVariable, setSelectedVariable] = useState<string | null>(null);
   const [activeGlossary, setActiveGlossary] = useState<string | null>(null);
-  const formattedTable = useMemo(() => {
-    if (!stats || !plan || !schema) return null;
+  const formatted = useMemo(() => {
+    if (!stats || !plan || !schema) return { table: null, error: null };
     try {
-      return formatTable(stats, journalId, plan, schema, APP_VERSION, dataQualityRecords, qaReport);
+      return { table: formatTable(stats, journalId, plan, schema, APP_VERSION, dataQualityRecords, qaReport), error: null };
     } catch (err) {
-      console.error(err);
-      return null;
+      if (err instanceof ContractViolationError) return { table: null, error: err.message };
+      throw err;
     }
   }, [stats, journalId, plan, schema, dataQualityRecords, qaReport]);
+  const formattedTable = formatted.table;
 
   if (!stats) {
     return (
@@ -129,6 +131,7 @@ export default function StatsPreviewStage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-4">
+      {formatted.error && <div role="alert" className="whitespace-pre-line rounded-md bg-red-50 p-4 text-red-800">{formatted.error}</div>}
       <AboutThisStep stage="stats" />
       <StepHeader n={5} eyebrow="STATISTICAL REVIEW" title="Statistical Review" lede="This is the table we computed. Each row shows which test was used and why. Open a row to see the diagnostics behind the choice." next="Modeling (optional) or Format & export" />
 
@@ -301,8 +304,8 @@ export default function StatsPreviewStage() {
         onBack={() => setStage(6)}
         backLabel="Back to Analysis plan"
         status={{ tone: "ok", text: `Table 1 computed · ${stats.perVariable.length} rows` }}
-        secondary={{ label: "Enable Modeling", testId: "enable-modeling", onClick: () => { setModelingEnabled(true); setStage(8); } }}
-        primary={{ label: "Continue to Format and export", onClick: () => setStage(9), testId: "stats-continue-format-export" }}
+        secondary={{ label: "Enable Modeling", testId: "enable-modeling", disabled: !!formatted.error, onClick: () => { setModelingEnabled(true); setStage(8); } }}
+        primary={{ label: "Continue to Format and export", onClick: () => setStage(9), testId: "stats-continue-format-export", disabledReason: formatted.error ?? undefined }}
       />
     </div>
   );

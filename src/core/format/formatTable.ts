@@ -1,4 +1,4 @@
-import type { AnalysisPlan, FormattedTable, JournalConfig, JournalRuleset, StatisticalResults, Schema, DataQualityRecord, DataQualityReport } from "../types";
+import { FormattedTableSchema, JournalRulesetSchema, type AnalysisPlan, type FormattedTable, type JournalConfig, type StatisticalResults, type Schema, type DataQualityRecord, type DataQualityReport } from "../types";
 import journalRulesetsJson from "./journal_rulesets.json";
 import { generateMethodsParagraph } from "./methodsParagraph";
 import { categoricalDisplayLevels, observedKeyForLevel, reorderLevelsTailLast } from "./levelOrdering";
@@ -8,6 +8,7 @@ import { generateTableTitle, stripBracketCodes } from "./tableTitle";
 import { getColumnDisplayLabel, resolveLevelLabel } from "./columnLabel";
 import { getEffectiveJournalSettings } from "./getEffectiveJournalSettings";
 import { buildOutlierNote } from "./outlierNote";
+import { assertContract } from "../types/contract";
 
 /**
  * NOTE: `conditional_decimals` rules in journal_rulesets.json MUST be ordered
@@ -21,7 +22,7 @@ import { buildOutlierNote } from "./outlierNote";
  */
 
 // Typed import, version-pinned
-export const journalRulesets = journalRulesetsJson as unknown as JournalRuleset;
+export const journalRulesets = assertContract(JournalRulesetSchema, journalRulesetsJson, "JournalRuleset");
 
 const NEGATIVE_LABEL = /^(no|none|neg(ative)?|absent|alive|surviv(al|ed|or)?|false|without|non[- ].*|no[- ].*|0|control)$/i;
 
@@ -740,5 +741,5 @@ export function formatTable(
     result.variableCodingSectionTitle = journalConfig.variable_coding_section_title;
   }
 
-  return result;
+  return assertContract(FormattedTableSchema, result, "FormattedTable");
 }

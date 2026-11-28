@@ -287,6 +287,32 @@ describe('PlanStage — Grouping Swap Logic (Step 8c.1)', () => {
     });
   });
 
+  it('keeps a boolean displayed level as a boolean in the plan', async () => {
+    seedPlanStore();
+    useStore.setState((state: any) => ({
+      schema: { columns: state.schema.columns.map((column: any) => column.name === 'colB' ? { ...column, confirmedType: 'binary', levels: [{ code: false, label: 'No' }, { code: true, label: 'Yes' }] } : column) },
+      data: { ...state.data, rows: state.data.rows.map((row: any[], index: number) => row.map((value, col) => col === 1 ? index === 0 : value)) },
+    }));
+    render(<PlanStage />);
+    fireEvent.change(screen.getByLabelText('Displayed level'), { target: { value: 'false' } });
+    fireEvent.click(screen.getByLabelText('I acknowledge this group size warning and want to proceed'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run Statistics' }));
+    await waitFor(() => expect(useStore.getState().plan?.variableConfig.colB.displayLevel).toBe(false));
+  });
+
+  it('keeps a numeric displayed level as the option string, as before v3.19.3', async () => {
+    seedPlanStore();
+    useStore.setState((state: any) => ({
+      schema: { columns: state.schema.columns.map((column: any) => column.name === 'colB' ? { ...column, confirmedType: 'binary', levels: [{ code: 0, label: 'No' }, { code: 1, label: 'Yes' }] } : column) },
+      data: { ...state.data, rows: state.data.rows.map((row: any[], index: number) => row.map((value, col) => col === 1 ? (index === 0 ? 1 : 0) : value)) },
+    }));
+    render(<PlanStage />);
+    fireEvent.change(screen.getByLabelText('Displayed level'), { target: { value: '0' } });
+    fireEvent.click(screen.getByLabelText('I acknowledge this group size warning and want to proceed'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run Statistics' }));
+    await waitFor(() => expect(useStore.getState().plan?.variableConfig.colB.displayLevel).toBe('0'));
+  });
+
   it('stores display labels in variableConfig for downstream exports', async () => {
     seedPlanStore();
     useStore.setState((state: any) => ({

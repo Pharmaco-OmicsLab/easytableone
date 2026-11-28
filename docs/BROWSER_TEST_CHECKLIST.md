@@ -1,5 +1,7 @@
 # Manual browser test checklist
 
+This document describes EasyTableOne v3.19.3.
+
 Use this script on **Safari on macOS** and **Microsoft Edge on Windows** before claiming those browsers are supported. Playwright WebKit is an engine test; it is not a test of the Safari application. Record the browser version, OS version, date, and tester for each run. Use the production build or published site and note its URL or commit in Notes.
 
 1. Open EasyTableOne in a fresh browser session. Wait for **Analysis engine ready**, then choose **Get started**.

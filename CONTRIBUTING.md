@@ -1,5 +1,5 @@
 This document sets expectations for contributions to EasyTableOne.
-It describes release v3.40 (Phase 51 Round 3 Part A).
+This document describes EasyTableOne v3.19.3.
 
 # Contributing
 

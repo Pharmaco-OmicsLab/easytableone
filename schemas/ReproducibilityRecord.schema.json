@@ -1,0 +1,2687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "aggregateOnlyNotice": {
+      "type": "string",
+      "description": "Explains that the record contains aggregate results only."
+    },
+    "appVersion": {
+      "type": "string",
+      "description": "Application version that created this record."
+    },
+    "rulesetVersion": {
+      "type": "string",
+      "description": "Version of journal formatting rules used."
+    },
+    "rulesetProvenance": {
+      "type": "object",
+      "properties": {
+        "source_title": {
+          "type": "string",
+          "description": "Title of the source for the journal guidance."
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "URL of the source, or null for the generic style."
+        },
+        "retrieved_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Date the source was retrieved in YYYY-MM-DD format, or null for the generic style."
+        },
+        "last_reviewed_on": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          "description": "Date the rules were last reviewed in YYYY-MM-DD format."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notes about the provenance or interpretation of the rules."
+        }
+      },
+      "required": [
+        "source_title",
+        "source_url",
+        "retrieved_on",
+        "last_reviewed_on",
+        "notes"
+      ],
+      "description": "Source and review dates for the selected journal rules."
+    },
+    "libraryVersions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Versions of scientific libraries used in analysis."
+    },
+    "analysisPlan": {
+      "type": "object",
+      "properties": {
+        "rulesetVersion": {
+          "type": "string",
+          "description": "Version of the journal ruleset used by the analysis."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Application version used to construct the plan."
+        },
+        "researchPopulation": {
+          "default": "adult",
+          "description": "Population used to select the sanity-bounds library.",
+          "type": "string",
+          "enum": [
+            "adult",
+            "pediatric",
+            "other"
+          ]
+        },
+        "studyDesign": {
+          "default": "unspecified",
+          "description": "Declared study design used for baseline-testing advice.",
+          "type": "string",
+          "enum": [
+            "unspecified",
+            "randomized_trial",
+            "observational",
+            "other"
+          ]
+        },
+        "unitSystem": {
+          "default": "metric",
+          "description": "Unit system used when evaluating sanity bounds.",
+          "type": "string",
+          "enum": [
+            "metric",
+            "imperial"
+          ]
+        },
+        "groupingVariable": {
+          "type": "string",
+          "description": "Name of the categorical column defining comparison groups."
+        },
+        "includedVariables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of variables selected for the table."
+        },
+        "variableConfig": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Variable label used in the analysis and table."
+              },
+              "units": {
+                "description": "Measurement unit displayed with the variable.",
+                "type": "string"
+              },
+              "treatAs": {
+                "type": "string",
+                "enum": [
+                  "continuous",
+                  "binary",
+                  "categorical_nominal",
+                  "categorical_ordinal",
+                  "date",
+                  "id_like",
+                  "numeric_encoded_categorical_ambiguous",
+                  "unsupported"
+                ],
+                "description": "Confirmed type used to select summary statistics and tests."
+              },
+              "referenceLevel": {
+                "description": "Reference category configured for this variable.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "bins": {
+                "description": "User-defined intervals for categorizing numeric values.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "description": "Display label for the interval."
+                    },
+                    "min": {
+                      "type": "number",
+                      "description": "Lower boundary of the interval."
+                    },
+                    "max": {
+                      "type": "number",
+                      "description": "Upper boundary of the interval."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "min",
+                    "max"
+                  ]
+                }
+              },
+              "missingness": {
+                "type": "string",
+                "enum": [
+                  "drop_row",
+                  "drop_var",
+                  "flag",
+                  "impute_median",
+                  "impute_mode"
+                ],
+                "description": "Missing-value strategy selected for this variable."
+              },
+              "outlierActions": {
+                "description": "Recorded keep, exclude, or winsorize decisions for outliers.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rowIndex": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Zero-based index of the affected row; informational for winsorization."
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "keep",
+                        "exclude",
+                        "winsorize"
+                      ],
+                      "description": "Action chosen for the outlier."
+                    },
+                    "winsorizeBound": {
+                      "description": "Column-wide percentile bounds for winsorization.",
+                      "type": "string",
+                      "enum": [
+                        "p01_p99",
+                        "p025_p975",
+                        "p05_p95"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "rowIndex",
+                    "action"
+                  ]
+                }
+              },
+              "statisticalTestOverride": {
+                "description": "Statistical test override stored with the variable configuration.",
+                "type": "string",
+                "enum": [
+                  "shapiro",
+                  "ttest",
+                  "anova",
+                  "mannwhitney",
+                  "kruskal",
+                  "chisquare",
+                  "fisher"
+                ]
+              },
+              "chiSquareYatesCorrection": {
+                "description": "Whether to apply Yates correction to eligible chi-square tests.",
+                "type": "boolean"
+              },
+              "displayLevel": {
+                "description": "Binary category selected for the table display.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "levelOrder": {
+                "description": "User-specified display order for categorical levels.",
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "label",
+              "treatAs",
+              "missingness"
+            ]
+          },
+          "description": "Analysis settings keyed by variable name."
+        },
+        "showSMD": {
+          "type": "boolean",
+          "description": "Whether the table displays standardized mean differences."
+        },
+        "showPValue": {
+          "type": "boolean",
+          "description": "Whether the table displays P values."
+        },
+        "multipleTestingCorrection": {
+          "type": "string",
+          "enum": [
+            "none",
+            "bonferroni",
+            "holm",
+            "bh"
+          ],
+          "description": "Correction applied across eligible hypothesis tests."
+        },
+        "randomSeed": {
+          "description": "Seed for reproducible randomized statistical procedures.",
+          "type": "number"
+        },
+        "groupOrder": {
+          "description": "User-selected order of comparison groups.",
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "auditLog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": {
+                "type": "string",
+                "description": "ISO timestamp when the workflow action occurred."
+              },
+              "action": {
+                "type": "string",
+                "description": "Name of the recorded user action or decision."
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "description": "Metadata describing the recorded action."
+              }
+            },
+            "required": [
+              "timestamp",
+              "action",
+              "details"
+            ]
+          },
+          "description": "Timestamped record of workflow decisions."
+        },
+        "userOverrides": {
+          "description": "User changes to journal formatting defaults.",
+          "type": "object",
+          "properties": {
+            "numberFormat": {
+              "description": "Overrides for separators, decimal precision, and trailing zeros.",
+              "type": "object",
+              "properties": {
+                "thousandSeparator": {
+                  "description": "Whether to group thousands in formatted numbers.",
+                  "type": "boolean"
+                },
+                "decimalPlaces": {
+                  "description": "Number of decimal places used for formatted numbers.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "suppressTrailingZeros": {
+                  "description": "Whether to omit trailing decimal zeros.",
+                  "type": "boolean"
+                }
+              }
+            },
+            "iqrDelimiter": {
+              "description": "Delimiter placed between the lower and upper quartiles.",
+              "type": "string"
+            },
+            "pValueThreshold": {
+              "description": "Display threshold below which P values are shown as a bound.",
+              "type": "string",
+              "pattern": "^<\\d*\\.?\\d+$"
+            },
+            "pValueSignificantDigits": {
+              "description": "Maximum number of decimal places used when formatting P values.",
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "titleTemplate": {
+              "description": "Replacement template for the table title.",
+              "type": "string"
+            },
+            "variableCodingSectionTitle": {
+              "description": "Coding-notes heading, or null to suppress it.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "showPlannedZeroCountLevels": {
+              "description": "Whether to show declared category levels with zero observations.",
+              "type": "boolean"
+            },
+            "showMissingDataRows": {
+              "description": "Whether to show rows reporting missing values.",
+              "type": "boolean"
+            },
+            "hidePValueColumn": {
+              "description": "Whether to hide the table's P-value column.",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "testOverrides": {
+          "description": "User-selected alternatives to automatic statistical tests.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "variable": {
+                "type": "string",
+                "description": "Name of the variable whose test was changed."
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "mann_whitney_u",
+                  "t_test",
+                  "welch_t_test",
+                  "chi_square",
+                  "fishers_exact",
+                  "kruskal_wallis",
+                  "oneway_anova",
+                  "ordinal_rank"
+                ],
+                "description": "Statistical method chosen by the user."
+              },
+              "timestamp": {
+                "type": "string",
+                "description": "ISO timestamp when the override was made."
+              }
+            },
+            "required": [
+              "variable",
+              "method",
+              "timestamp"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "rulesetVersion",
+        "appVersion",
+        "groupingVariable",
+        "includedVariables",
+        "variableConfig",
+        "showSMD",
+        "showPValue",
+        "multipleTestingCorrection",
+        "auditLog"
+      ],
+      "description": "Plan and audit history used for the analysis."
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Input header trimmed of surrounding whitespace."
+              },
+              "inferredType": {
+                "type": "string",
+                "enum": [
+                  "continuous",
+                  "binary",
+                  "categorical_nominal",
+                  "categorical_ordinal",
+                  "date",
+                  "id_like",
+                  "numeric_encoded_categorical_ambiguous",
+                  "unsupported"
+                ],
+                "description": "Column type inferred from observed values before user review."
+              },
+              "confirmedType": {
+                "type": "string",
+                "enum": [
+                  "continuous",
+                  "binary",
+                  "categorical_nominal",
+                  "categorical_ordinal",
+                  "date",
+                  "id_like",
+                  "numeric_encoded_categorical_ambiguous",
+                  "unsupported"
+                ],
+                "description": "Column type confirmed by the user in the Variable types step; drives test selection."
+              },
+              "label": {
+                "description": "Optional variable label supplied by the dictionary or user.",
+                "type": "string"
+              },
+              "displayLabel": {
+                "description": "Display label used in tables, titles, and diagnostics.",
+                "type": "string"
+              },
+              "units": {
+                "description": "Measurement unit displayed with the variable label.",
+                "type": "string"
+              },
+              "boundsConceptId": {
+                "description": "Identifier of the matching sanity-bounds concept.",
+                "type": "string"
+              },
+              "levels": {
+                "description": "Declared codes and labels, with optional ordinal order.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ],
+                      "description": "Original category code."
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Display label for this category code."
+                    },
+                    "order": {
+                      "description": "Optional ordinal position of the category.",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label"
+                  ]
+                }
+              },
+              "referenceLevel": {
+                "description": "Category used as the reference level for modeling.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "cardinalityTier": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "warn",
+                  "flag"
+                ],
+                "description": "Distinct-value tier used to warn about high-cardinality categorical columns."
+              },
+              "distinctCount": {
+                "description": "Number of distinct observed nonmissing values.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "isWholeNumberNumeric": {
+                "description": "Whether observed numeric values are whole numbers.",
+                "type": "boolean"
+              },
+              "exclusionReason": {
+                "description": "Reason inference or the user excluded this column from analysis.",
+                "type": "string"
+              },
+              "displayLevel": {
+                "description": "Binary category selected for display in the table.",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "inferredType",
+              "confirmedType",
+              "cardinalityTier"
+            ]
+          },
+          "description": "Reviewed metadata for each input column."
+        },
+        "dictionarySource": {
+          "description": "Whether dictionary metadata was imported or entered manually.",
+          "type": "string",
+          "enum": [
+            "imported",
+            "manual"
+          ]
+        },
+        "dictionaryFingerprint": {
+          "description": "Fingerprint identifying the imported dictionary.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "description": "Column schema used by the analysis."
+    },
+    "results": {
+      "type": "object",
+      "properties": {
+        "perVariable": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "variable": {
+                "type": "string",
+                "description": "Name of the analyzed variable."
+              },
+              "summaryByGroup": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "description": "Summary statistics keyed by comparison group; percentages use the 0–100 scale."
+              },
+              "overallSummary": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                },
+                "description": "Summary statistics across all included groups; percentages use the 0–100 scale."
+              },
+              "test": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name of the selected statistical test."
+                  },
+                  "statistic": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Computed test statistic, if available."
+                  },
+                  "pValue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Reported P value, if available."
+                  },
+                  "df": {
+                    "description": "Degrees of freedom, when reported.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "originalPValue": {
+                    "description": "P value before multiple-testing correction, when retained.",
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "auxiliary": {
+                    "description": "Additional method-specific test metadata.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "statistic",
+                  "pValue"
+                ],
+                "description": "Selected test, statistic, P value, and method-specific metadata."
+              },
+              "smd": {
+                "description": "Standardized mean difference when available.",
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "postHoc": {
+                "description": "Pairwise comparisons following an eligible omnibus test.",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "Reason pairwise comparisons were performed."
+                  },
+                  "correction": {
+                    "type": "string",
+                    "enum": [
+                      "tukey",
+                      "holm"
+                    ],
+                    "description": "Multiplicity correction applied to pairwise comparisons."
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "tukey_hsd",
+                      "dunn",
+                      "pairwise_chi_square_fisher"
+                    ],
+                    "description": "Method used for pairwise comparisons."
+                  },
+                  "pairs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "groupA": {
+                          "type": "string",
+                          "description": "First group in the comparison."
+                        },
+                        "groupB": {
+                          "type": "string",
+                          "description": "Second group in the comparison."
+                        },
+                        "pValueRaw": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Unadjusted pairwise P value."
+                        },
+                        "pValueCorrected": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Multiplicity-adjusted pairwise P value."
+                        },
+                        "perPairTest": {
+                          "description": "Test used for this pair, when reported.",
+                          "type": "string"
+                        },
+                        "significant": {
+                          "type": "boolean",
+                          "description": "Whether the corrected comparison is significant."
+                        }
+                      },
+                      "required": [
+                        "groupA",
+                        "groupB",
+                        "pValueRaw",
+                        "pValueCorrected",
+                        "significant"
+                      ]
+                    },
+                    "description": "Group pairs with raw and corrected P values and significance."
+                  },
+                  "caveat": {
+                    "description": "Limitation disclosed with the comparisons.",
+                    "type": "string"
+                  },
+                  "error": {
+                    "description": "Error encountered while computing pairwise comparisons.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "correction",
+                  "method",
+                  "pairs"
+                ]
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Warnings and explanatory notes for this variable."
+              },
+              "plotData": {
+                "description": "Observation-level plot data is excluded from the aggregate record.",
+                "not": {}
+              }
+            },
+            "required": [
+              "variable",
+              "summaryByGroup",
+              "overallSummary",
+              "test",
+              "notes"
+            ]
+          },
+          "description": "Aggregate results for each included variable, excluding plotting data."
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Stringified group code; display labels are resolved later."
+              },
+              "n": {
+                "type": "number",
+                "description": "Number of observations in the comparison group."
+              }
+            },
+            "required": [
+              "name",
+              "n"
+            ]
+          },
+          "description": "Names and observation counts of comparison groups."
+        },
+        "totalN": {
+          "type": "number",
+          "description": "Total number of observations included in the grouped analysis."
+        },
+        "computeMetadata": {
+          "type": "object",
+          "properties": {
+            "libVersions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Versions of scientific libraries used by the worker."
+            },
+            "seed": {
+              "type": "number",
+              "description": "Random seed used by the statistical engine."
+            }
+          },
+          "required": [
+            "libVersions",
+            "seed"
+          ],
+          "description": "Scientific library versions and seed used for computation."
+        }
+      },
+      "required": [
+        "perVariable",
+        "groups",
+        "totalN",
+        "computeMetadata"
+      ],
+      "additionalProperties": false,
+      "description": "Aggregate statistical results without observation-level plot data."
+    },
+    "formattedTable": {
+      "type": "object",
+      "properties": {
+        "journal": {
+          "type": "string",
+          "description": "Identifier of the journal style used to format the table."
+        },
+        "rulesetVersion": {
+          "type": "string",
+          "description": "Version of the formatting rules used."
+        },
+        "title": {
+          "type": "string",
+          "description": "Table title with the grouping variable annotation."
+        },
+        "header": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Column headings in their displayed order."
+        },
+        "headerFootnoteRefs": {
+          "description": "Footnote markers associated with column headings.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "indent": {
+                "type": "number",
+                "description": "Indentation level for the row label."
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Formatted cell text in column order."
+              },
+              "isSubgroup": {
+                "type": "boolean",
+                "description": "Whether this row represents a category within a variable."
+              },
+              "footnoteRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Footnote markers referenced by this row."
+              }
+            },
+            "required": [
+              "indent",
+              "cells",
+              "isSubgroup",
+              "footnoteRefs"
+            ]
+          },
+          "description": "Formatted table rows in display order."
+        },
+        "footnotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "marker": {
+                "type": "string",
+                "description": "Marker used to link this footnote to the table."
+              },
+              "text": {
+                "type": "string",
+                "description": "Explanatory footnote text."
+              }
+            },
+            "required": [
+              "marker",
+              "text"
+            ]
+          },
+          "description": "Footnote markers and explanatory text."
+        },
+        "caption": {
+          "description": "Optional caption accompanying the table.",
+          "type": "string"
+        },
+        "methodsParagraph": {
+          "type": "string",
+          "description": "Generated description of the statistical methods used."
+        },
+        "codingNotes": {
+          "description": "Notes listing category codes and labels, including inferred levels and the grouping variable.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dataQualityNotes": {
+          "description": "Notes summarizing recorded data-quality decisions.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dataQualitySectionTitle": {
+          "description": "Heading for data-quality notes, or null to suppress it.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "variableCodingSectionTitle": {
+          "description": "Heading for coding notes, or null to suppress it.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "journal",
+        "rulesetVersion",
+        "title",
+        "header",
+        "rows",
+        "footnotes",
+        "methodsParagraph"
+      ],
+      "description": "Formatted Table 1 output."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "ISO timestamp for record generation."
+    },
+    "dataQualityWarnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "description": "Identifier of the data-quality check."
+          },
+          "tier": {
+            "type": "string",
+            "description": "Severity tier assigned to the finding."
+          },
+          "category": {
+            "type": "string",
+            "description": "Category assigned to the finding."
+          },
+          "variable": {
+            "description": "Name of the affected variable, when applicable.",
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Short title describing the finding."
+          },
+          "detail": {
+            "description": "Additional detail included for small-category advisories.",
+            "type": "string"
+          },
+          "affectedCount": {
+            "description": "Number of observations or values affected by the finding.",
+            "type": "number"
+          },
+          "response": {
+            "type": "string",
+            "description": "User response recorded for the finding."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "ISO timestamp of the recorded response."
+          },
+          "fixDetails": {
+            "description": "Description of a fix applied to the finding.",
+            "type": "string"
+          },
+          "metadataOnly": {
+            "description": "Non-observation metadata associated with the finding.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "checkId",
+          "tier",
+          "category",
+          "title",
+          "response",
+          "timestamp"
+        ]
+      },
+      "description": "Recorded data-quality decisions included in the record."
+    },
+    "userOverrides": {
+      "description": "Journal formatting overrides and their defaults.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Name of the overridden formatting setting."
+          },
+          "rulesetDefault": {
+            "description": "Journal default before the override.",
+            "$ref": "#/$defs/__schema1"
+          },
+          "overrideValue": {
+            "description": "Value selected by the user.",
+            "$ref": "#/$defs/__schema2"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "ISO timestamp attached to the override record."
+          }
+        },
+        "required": [
+          "field",
+          "rulesetDefault",
+          "overrideValue",
+          "timestamp"
+        ]
+      }
+    },
+    "inputDataHash": {
+      "description": "Optional SHA-256 hash of JSON.stringify(data.rows).",
+      "type": "string"
+    },
+    "testOverrides": {
+      "description": "User-selected statistical test methods and their automatic alternatives.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "string",
+            "description": "Variable whose automatically selected test was overridden."
+          },
+          "method": {
+            "type": "string",
+            "description": "Statistical test method selected by the user."
+          },
+          "autoMethod": {
+            "type": "string",
+            "description": "Method automatically selected before the override."
+          },
+          "assumptionCheckContradicted": {
+            "type": "boolean",
+            "description": "Whether an assumption check contradicted the selected test."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "ISO timestamp when the test override was made."
+          }
+        },
+        "required": [
+          "variable",
+          "method",
+          "autoMethod",
+          "assumptionCheckContradicted",
+          "timestamp"
+        ]
+      }
+    },
+    "modeling": {
+      "description": "Aggregate modeling configuration, results, and validation metadata.",
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "description": "Name of the modeled outcome."
+        },
+        "predictors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Names of the selected predictors."
+        },
+        "subgroupVars": {
+          "description": "Variables selected for subgroup performance summaries.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcomePositiveLevelConfigured": {
+          "description": "Configured outcome event level, if supplied.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "description": "Logistic model family used for the fit.",
+          "type": "string"
+        },
+        "lambda": {
+          "description": "Fitted penalty parameter, or null when not applicable.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lambdaRuleApplied": {
+          "description": "Rule used to select the penalty.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcomePositiveLevel": {
+          "description": "Outcome level treated as the event.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcomeReferenceLevel": {
+          "description": "Outcome level treated as the reference.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seed": {
+          "type": "number",
+          "description": "Random seed for modeling and validation."
+        },
+        "m": {
+          "type": "number",
+          "description": "Configured number of imputations."
+        },
+        "imputationOutcomeIncluded": {
+          "type": "boolean",
+          "description": "Whether the outcome is included during imputation."
+        },
+        "B": {
+          "description": "Requested number of validation bootstrap resamples.",
+          "type": "number"
+        },
+        "validationMethod": {
+          "description": "Validation procedure used for the logistic fit.",
+          "type": "string"
+        },
+        "validationCiMethod": {
+          "description": "Method actually used for validation confidence intervals.",
+          "type": "string"
+        },
+        "validationCiMethodConfigured": {
+          "description": "Validation confidence-interval method selected by the user.",
+          "type": "string"
+        },
+        "validationCiLevel": {
+          "description": "Confidence level for validation intervals as a proportion.",
+          "type": "number"
+        },
+        "validationPerformance": {
+          "description": "Aggregate validation metrics and confidence intervals.",
+          "type": "object",
+          "properties": {
+            "aucCorrected": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optimism-corrected ROC area, when available."
+            },
+            "aucCorrectedCi": {
+              "description": "Confidence interval for corrected ROC area.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "calibrationSlope": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Estimated calibration slope."
+            },
+            "calibrationSlopeCi": {
+              "description": "Confidence interval for calibration slope.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "calibrationIntercept": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Estimated calibration intercept."
+            },
+            "calibrationInterceptCi": {
+              "description": "Confidence interval for calibration intercept.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "brier": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Brier score for predicted probabilities."
+            },
+            "brierCi": {
+              "description": "Confidence interval for the Brier score.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mcc": {
+              "description": "Matthews correlation coefficient at the classification threshold.",
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mccCi": {
+              "description": "Confidence interval for Matthews correlation coefficient.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "f1": {
+              "description": "F1 score at the classification threshold.",
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "f1Ci": {
+              "description": "Confidence interval for the F1 score.",
+              "anyOf": [
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "aucCorrected",
+            "calibrationSlope",
+            "calibrationIntercept",
+            "brier"
+          ]
+        },
+        "validationSubgroups": {
+          "description": "Validation results by selected subgroup.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "variable": {
+                "type": "string",
+                "description": "Variable used to define subgroups."
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "apparent",
+                  "pooled_repeated_cv",
+                  "optimism_corrected"
+                ],
+                "description": "Evaluation basis for subgroup metrics."
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "description": "Subgroup level as displayed by the worker."
+                    },
+                    "n": {
+                      "type": "number",
+                      "description": "Number of observations in this subgroup."
+                    },
+                    "events": {
+                      "type": "number",
+                      "description": "Number of modeled events in this subgroup."
+                    },
+                    "auc": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Area under the ROC curve for this subgroup."
+                    },
+                    "calibrationSlope": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Calibration slope for this subgroup."
+                    },
+                    "calibrationIntercept": {
+                      "description": "Calibration intercept for this subgroup.",
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "brier": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Brier score for this subgroup."
+                    },
+                    "reason": {
+                      "description": "Reason subgroup metrics are unavailable.",
+                      "type": "string",
+                      "const": "insufficient_events"
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "n",
+                    "events",
+                    "auc",
+                    "calibrationSlope",
+                    "brier"
+                  ]
+                },
+                "description": "Performance estimates for each observed subgroup level."
+              }
+            },
+            "required": [
+              "variable",
+              "basis",
+              "levels"
+            ]
+          }
+        },
+        "decisionCurve": {
+          "description": "Decision-curve net benefit by threshold.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "apparent",
+                    "pooled_repeated_cv",
+                    "optimism_corrected"
+                  ],
+                  "description": "Evaluation basis for the decision curve."
+                },
+                "prevalence": {
+                  "type": "number",
+                  "description": "Observed event prevalence as a proportion."
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "threshold": {
+                        "type": "number",
+                        "description": "Probability threshold for classifying an event."
+                      },
+                      "netBenefit": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Net benefit of using the model at this threshold."
+                      },
+                      "netBenefitTreatAll": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Net benefit of treating all observations at this threshold."
+                      }
+                    },
+                    "required": [
+                      "threshold",
+                      "netBenefit",
+                      "netBenefitTreatAll"
+                    ]
+                  },
+                  "description": "Decision-curve estimates at individual thresholds."
+                }
+              },
+              "required": [
+                "basis",
+                "prevalence",
+                "points"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ciBootstrapB": {
+          "description": "Requested coefficient-interval bootstrap resamples.",
+          "type": "number"
+        },
+        "classImbalanceHandling": {
+          "description": "Class-imbalance policy used during model comparison.",
+          "type": "string",
+          "const": "none_stratified_cv"
+        },
+        "environment": {
+          "description": "Runtime name and Pyodide version.",
+          "type": "object",
+          "properties": {
+            "runtime": {
+              "type": "string",
+              "description": "Modeling runtime name."
+            },
+            "pyodideVersion": {
+              "type": "string",
+              "description": "Pyodide runtime version."
+            }
+          },
+          "required": [
+            "runtime",
+            "pyodideVersion"
+          ]
+        },
+        "imputationMethod": {
+          "description": "Imputation method used in the fitted logistic model.",
+          "type": "string"
+        },
+        "ciMethods": {
+          "description": "Distinct interval methods used for fitted terms.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "terms": {
+          "description": "Fitted term labels, interval methods, and selection frequencies.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Name of the fitted model term."
+              },
+              "ciMethod": {
+                "description": "Method used for the coefficient interval.",
+                "type": "string"
+              },
+              "selectionFrequency": {
+                "description": "Proportion of resamples selecting the term.",
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        },
+        "regime": {
+          "description": "Sample size, event counts, predictor count, and events per variable.",
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "description": "Number of observations available for modeling."
+            },
+            "events": {
+              "type": "number",
+              "description": "Size of the smaller outcome class used for regime assessment."
+            },
+            "nonevents": {
+              "type": "number",
+              "description": "Size of the larger outcome class used for regime assessment."
+            },
+            "p": {
+              "type": "number",
+              "description": "Number of expanded predictor terms."
+            },
+            "epv": {
+              "type": "number",
+              "description": "Smaller-class observations per predictor term."
+            }
+          },
+          "required": [
+            "n",
+            "events",
+            "nonevents",
+            "p",
+            "epv"
+          ]
+        },
+        "ml": {
+          "description": "Aggregate machine-learning comparison and cross-validation metadata.",
+          "type": "object",
+          "properties": {
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Names of benchmark models."
+            },
+            "folds": {
+              "type": "object",
+              "properties": {
+                "nSplits": {
+                  "type": "number",
+                  "description": "Number of folds per repeat."
+                },
+                "nRepeats": {
+                  "type": "number",
+                  "description": "Number of repeated cross-validation runs."
+                },
+                "seed": {
+                  "type": "number",
+                  "description": "Random seed for cross-validation splits."
+                }
+              },
+              "required": [
+                "nSplits",
+                "nRepeats",
+                "seed"
+              ],
+              "description": "Cross-validation fold count, repeats, and random seed."
+            },
+            "imputationMethod": {
+              "description": "Fold-wise imputation method.",
+              "type": "string"
+            },
+            "nEvaluated": {
+              "description": "Number of observations evaluated.",
+              "type": "number"
+            },
+            "confusionBasis": {
+              "description": "Basis used to aggregate confusion counts.",
+              "type": "string"
+            },
+            "classificationThreshold": {
+              "description": "Probability threshold used for class predictions.",
+              "type": "number"
+            },
+            "comparison": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "description": "Benchmark model name."
+                  },
+                  "auc": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Area under the ROC curve."
+                  },
+                  "sens": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Sensitivity at the classification threshold."
+                  },
+                  "spec": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Specificity at the classification threshold."
+                  },
+                  "balacc": {
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ],
+                    "description": "Balanced accuracy at the classification threshold."
+                  },
+                  "mcc": {
+                    "description": "Matthews correlation coefficient.",
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ]
+                  },
+                  "f1": {
+                    "description": "F1 score.",
+                    "type": "object",
+                    "properties": {
+                      "mean": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Mean metric across validation runs."
+                      },
+                      "sd": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Standard deviation of the metric across validation runs."
+                      },
+                      "ciLow": {
+                        "description": "Lower confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciHigh": {
+                        "description": "Upper confidence interval bound.",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ciBasis": {
+                        "description": "Transformation used to calculate the interval.",
+                        "type": "string",
+                        "enum": [
+                          "logit",
+                          "fisher_z"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mean",
+                      "sd"
+                    ]
+                  },
+                  "hyperparameters": {
+                    "description": "Hyperparameters reported for the model.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "model",
+                  "auc",
+                  "sens",
+                  "spec",
+                  "balacc"
+                ]
+              },
+              "description": "Comparison metrics and hyperparameters by model."
+            },
+            "decisionCurves": {
+              "description": "Decision curves keyed by model name.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "apparent",
+                      "pooled_repeated_cv",
+                      "optimism_corrected"
+                    ],
+                    "description": "Evaluation basis for the decision curve."
+                  },
+                  "prevalence": {
+                    "type": "number",
+                    "description": "Observed event prevalence as a proportion."
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "threshold": {
+                          "type": "number",
+                          "description": "Probability threshold for classifying an event."
+                        },
+                        "netBenefit": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Net benefit of using the model at this threshold."
+                        },
+                        "netBenefitTreatAll": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Net benefit of treating all observations at this threshold."
+                        }
+                      },
+                      "required": [
+                        "threshold",
+                        "netBenefit",
+                        "netBenefitTreatAll"
+                      ]
+                    },
+                    "description": "Decision-curve estimates at individual thresholds."
+                  }
+                },
+                "required": [
+                  "basis",
+                  "prevalence",
+                  "points"
+                ]
+              }
+            },
+            "subgroups": {
+              "description": "Subgroup performance keyed by model name.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "description": "Variable used to define subgroups."
+                    },
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "apparent",
+                        "pooled_repeated_cv",
+                        "optimism_corrected"
+                      ],
+                      "description": "Evaluation basis for subgroup metrics."
+                    },
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "description": "Subgroup level as displayed by the worker."
+                          },
+                          "n": {
+                            "type": "number",
+                            "description": "Number of observations in this subgroup."
+                          },
+                          "events": {
+                            "type": "number",
+                            "description": "Number of modeled events in this subgroup."
+                          },
+                          "auc": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Area under the ROC curve for this subgroup."
+                          },
+                          "calibrationSlope": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Calibration slope for this subgroup."
+                          },
+                          "calibrationIntercept": {
+                            "description": "Calibration intercept for this subgroup.",
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "brier": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Brier score for this subgroup."
+                          },
+                          "reason": {
+                            "description": "Reason subgroup metrics are unavailable.",
+                            "type": "string",
+                            "const": "insufficient_events"
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "n",
+                          "events",
+                          "auc",
+                          "calibrationSlope",
+                          "brier"
+                        ]
+                      },
+                      "description": "Performance estimates for each observed subgroup level."
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "basis",
+                    "levels"
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "models",
+            "folds",
+            "comparison"
+          ]
+        }
+      },
+      "required": [
+        "outcome",
+        "predictors",
+        "seed",
+        "m",
+        "imputationOutcomeIncluded"
+      ]
+    }
+  },
+  "required": [
+    "aggregateOnlyNotice",
+    "appVersion",
+    "rulesetVersion",
+    "rulesetProvenance",
+    "libraryVersions",
+    "analysisPlan",
+    "schema",
+    "results",
+    "formattedTable",
+    "generatedAt",
+    "dataQualityWarnings"
+  ],
+  "additionalProperties": false,
+  "description": "Reproducibility Record data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    },
+    "__schema1": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema1"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema1"
+          }
+        }
+      ]
+    },
+    "__schema2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema2"
+          }
+        }
+      ]
+    }
+  },
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/ReproducibilityRecord.schema.json",
+  "title": "Reproducibility Record",
+  "version": "3.19.3"
+}

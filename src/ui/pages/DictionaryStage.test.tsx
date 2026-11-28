@@ -86,6 +86,19 @@ describe("DictionaryStage", () => {
     ]);
   });
 
+  it("shows a rejected schema write and stays on the dictionary stage", () => {
+    const originalSetter = useStore.getState().setSchema;
+    useStore.setState({ setSchema: () => { useStore.setState({ error: "Internal consistency check failed (Schema)\ncolumns.0.name: Invalid" }); return false; } });
+    try {
+      render(<DictionaryStage />);
+      fireEvent.click(screen.getByTestId("dictionary-skip"));
+      expect(screen.getByRole("alert").textContent).toContain("Internal consistency check failed (Schema)");
+      expect(useStore.getState().stage).toBe(3);
+    } finally {
+      useStore.setState({ setSchema: originalSetter, error: null });
+    }
+  });
+
   it("allows importing a dictionary from a separate CSV file", async () => {
     render(<DictionaryStage />);
 
@@ -123,7 +136,7 @@ describe("DictionaryStage", () => {
       schema: {
         columns: [
           { name: "age", inferredType: "continuous", confirmedType: "continuous", cardinalityTier: "ok", exclusionReason: "Not for this table" },
-          { name: "sex", inferredType: "categorical", confirmedType: "categorical_ordinal", cardinalityTier: "ok" },
+          { name: "sex", inferredType: "categorical_ordinal", confirmedType: "categorical_ordinal", cardinalityTier: "ok" },
         ],
         dictionarySource: "imported",
       },

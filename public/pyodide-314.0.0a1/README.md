@@ -1,7 +1,7 @@
 # Vendored Pyodide 314.0.0a1
 
-This directory holds the vendored Pyodide distribution as per **D34**
-(self-hosted, version-pinned Pyodide).
+This directory holds the vendored Pyodide distribution for self-hosted,
+version-pinned use.
 
 ## What is here
 
@@ -31,7 +31,7 @@ tarball because the alpha tarball ships an inconsistent numpy entry: the
 
 All other entries are unmodified from the upstream tarball.
 
-> **SHA value corrected in Round 7b Session B (2026-05-11).** Round 6b's
+> **SHA value corrected on 2026-05-11.** The earlier
 > initial patch wrote `9c37baca…` as the patched SHA, which did not match
 > the actual on-disk wheel. The integrity test (`tests/pyodide_lock_integrity.test.ts`)
 > caught the drift; the correct value above (`0608c765…`) is the SHA-256

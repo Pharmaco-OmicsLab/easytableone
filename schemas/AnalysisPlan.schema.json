@@ -1,0 +1,455 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "rulesetVersion": {
+      "type": "string",
+      "description": "Version of the journal ruleset used by the analysis."
+    },
+    "appVersion": {
+      "type": "string",
+      "description": "Application version used to construct the plan."
+    },
+    "researchPopulation": {
+      "default": "adult",
+      "description": "Population used to select the sanity-bounds library.",
+      "type": "string",
+      "enum": [
+        "adult",
+        "pediatric",
+        "other"
+      ]
+    },
+    "studyDesign": {
+      "default": "unspecified",
+      "description": "Declared study design used for baseline-testing advice.",
+      "type": "string",
+      "enum": [
+        "unspecified",
+        "randomized_trial",
+        "observational",
+        "other"
+      ]
+    },
+    "unitSystem": {
+      "default": "metric",
+      "description": "Unit system used when evaluating sanity bounds.",
+      "type": "string",
+      "enum": [
+        "metric",
+        "imperial"
+      ]
+    },
+    "groupingVariable": {
+      "type": "string",
+      "description": "Name of the categorical column defining comparison groups."
+    },
+    "includedVariables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names of variables selected for the table."
+    },
+    "variableConfig": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Variable label used in the analysis and table."
+          },
+          "units": {
+            "description": "Measurement unit displayed with the variable.",
+            "type": "string"
+          },
+          "treatAs": {
+            "type": "string",
+            "enum": [
+              "continuous",
+              "binary",
+              "categorical_nominal",
+              "categorical_ordinal",
+              "date",
+              "id_like",
+              "numeric_encoded_categorical_ambiguous",
+              "unsupported"
+            ],
+            "description": "Confirmed type used to select summary statistics and tests."
+          },
+          "referenceLevel": {
+            "description": "Reference category configured for this variable.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "bins": {
+            "description": "User-defined intervals for categorizing numeric values.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "Display label for the interval."
+                },
+                "min": {
+                  "type": "number",
+                  "description": "Lower boundary of the interval."
+                },
+                "max": {
+                  "type": "number",
+                  "description": "Upper boundary of the interval."
+                }
+              },
+              "required": [
+                "label",
+                "min",
+                "max"
+              ]
+            }
+          },
+          "missingness": {
+            "type": "string",
+            "enum": [
+              "drop_row",
+              "drop_var",
+              "flag",
+              "impute_median",
+              "impute_mode"
+            ],
+            "description": "Missing-value strategy selected for this variable."
+          },
+          "outlierActions": {
+            "description": "Recorded keep, exclude, or winsorize decisions for outliers.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rowIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Zero-based index of the affected row; informational for winsorization."
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "keep",
+                    "exclude",
+                    "winsorize"
+                  ],
+                  "description": "Action chosen for the outlier."
+                },
+                "winsorizeBound": {
+                  "description": "Column-wide percentile bounds for winsorization.",
+                  "type": "string",
+                  "enum": [
+                    "p01_p99",
+                    "p025_p975",
+                    "p05_p95"
+                  ]
+                }
+              },
+              "required": [
+                "rowIndex",
+                "action"
+              ]
+            }
+          },
+          "statisticalTestOverride": {
+            "description": "Statistical test override stored with the variable configuration.",
+            "type": "string",
+            "enum": [
+              "shapiro",
+              "ttest",
+              "anova",
+              "mannwhitney",
+              "kruskal",
+              "chisquare",
+              "fisher"
+            ]
+          },
+          "chiSquareYatesCorrection": {
+            "description": "Whether to apply Yates correction to eligible chi-square tests.",
+            "type": "boolean"
+          },
+          "displayLevel": {
+            "description": "Binary category selected for the table display.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "levelOrder": {
+            "description": "User-specified display order for categorical levels.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "label",
+          "treatAs",
+          "missingness"
+        ]
+      },
+      "description": "Analysis settings keyed by variable name."
+    },
+    "showSMD": {
+      "type": "boolean",
+      "description": "Whether the table displays standardized mean differences."
+    },
+    "showPValue": {
+      "type": "boolean",
+      "description": "Whether the table displays P values."
+    },
+    "multipleTestingCorrection": {
+      "type": "string",
+      "enum": [
+        "none",
+        "bonferroni",
+        "holm",
+        "bh"
+      ],
+      "description": "Correction applied across eligible hypothesis tests."
+    },
+    "randomSeed": {
+      "description": "Seed for reproducible randomized statistical procedures.",
+      "type": "number"
+    },
+    "groupOrder": {
+      "description": "User-selected order of comparison groups.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      }
+    },
+    "auditLog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "description": "ISO timestamp when the workflow action occurred."
+          },
+          "action": {
+            "type": "string",
+            "description": "Name of the recorded user action or decision."
+          },
+          "details": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "description": "Metadata describing the recorded action."
+          }
+        },
+        "required": [
+          "timestamp",
+          "action",
+          "details"
+        ]
+      },
+      "description": "Timestamped record of workflow decisions."
+    },
+    "userOverrides": {
+      "description": "User changes to journal formatting defaults.",
+      "type": "object",
+      "properties": {
+        "numberFormat": {
+          "description": "Overrides for separators, decimal precision, and trailing zeros.",
+          "type": "object",
+          "properties": {
+            "thousandSeparator": {
+              "description": "Whether to group thousands in formatted numbers.",
+              "type": "boolean"
+            },
+            "decimalPlaces": {
+              "description": "Number of decimal places used for formatted numbers.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "suppressTrailingZeros": {
+              "description": "Whether to omit trailing decimal zeros.",
+              "type": "boolean"
+            }
+          }
+        },
+        "iqrDelimiter": {
+          "description": "Delimiter placed between the lower and upper quartiles.",
+          "type": "string"
+        },
+        "pValueThreshold": {
+          "description": "Display threshold below which P values are shown as a bound.",
+          "type": "string",
+          "pattern": "^<\\d*\\.?\\d+$"
+        },
+        "pValueSignificantDigits": {
+          "description": "Maximum number of decimal places used when formatting P values.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "titleTemplate": {
+          "description": "Replacement template for the table title.",
+          "type": "string"
+        },
+        "variableCodingSectionTitle": {
+          "description": "Coding-notes heading, or null to suppress it.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "showPlannedZeroCountLevels": {
+          "description": "Whether to show declared category levels with zero observations.",
+          "type": "boolean"
+        },
+        "showMissingDataRows": {
+          "description": "Whether to show rows reporting missing values.",
+          "type": "boolean"
+        },
+        "hidePValueColumn": {
+          "description": "Whether to hide the table's P-value column.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "testOverrides": {
+      "description": "User-selected alternatives to automatic statistical tests.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "string",
+            "description": "Name of the variable whose test was changed."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "mann_whitney_u",
+              "t_test",
+              "welch_t_test",
+              "chi_square",
+              "fishers_exact",
+              "kruskal_wallis",
+              "oneway_anova",
+              "ordinal_rank"
+            ],
+            "description": "Statistical method chosen by the user."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "ISO timestamp when the override was made."
+          }
+        },
+        "required": [
+          "variable",
+          "method",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "rulesetVersion",
+    "appVersion",
+    "groupingVariable",
+    "includedVariables",
+    "variableConfig",
+    "showSMD",
+    "showPValue",
+    "multipleTestingCorrection",
+    "auditLog"
+  ],
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    }
+  },
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/AnalysisPlan.schema.json",
+  "title": "Analysis Plan",
+  "description": "Analysis Plan data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "version": "3.19.3"
+}

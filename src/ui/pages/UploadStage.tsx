@@ -26,6 +26,9 @@ export default function UploadStage({ embedded = false }: UploadStageProps) {
     setFile,
     setStage,
     setData,
+    resetForNewDataset,
+    loadedDatasetKey,
+    setLoadedDatasetKey,
     setSheets,
     setError,
     error,
@@ -41,6 +44,12 @@ export default function UploadStage({ embedded = false }: UploadStageProps) {
 
   const handleFile = async (nextFile: File) => {
     try {
+      const datasetKey = `${nextFile.name}|${nextFile.size}|${nextFile.lastModified}`;
+      // The same file again keeps its analysis state and its full key (an XLSX key also names the sheet and header row).
+      if (loadedDatasetKey !== datasetKey && !loadedDatasetKey?.startsWith(`${datasetKey}|`)) {
+        resetForNewDataset();
+        setLoadedDatasetKey(datasetKey);
+      }
       setError(null);
       setData(null);
       setSheets([]);
@@ -129,6 +138,8 @@ export default function UploadStage({ embedded = false }: UploadStageProps) {
     : `${sheets.length.toLocaleString()} sheet${sheets.length === 1 ? "" : "s"} found.`;
 
   const handleChooseDifferentFile = () => {
+    resetForNewDataset();
+    setLoadedDatasetKey(null);
     setFile(null);
     setData(null);
     setSheets([]);

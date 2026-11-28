@@ -77,6 +77,21 @@ describe("ModelingSetupHeader", () => {
     vi.mocked(pyodideClient.detectSeparation).mockResolvedValue({ separated: false, quasi: false, culprits: [] } as any);
   });
 
+  it("preserves a boolean event code selected in the UI", () => {
+    const onSetupChange = vi.fn();
+    const booleanData = { ...data, rows: [[true, 20, 1.1, "a"], [false, 30, 2.2, "b"]] };
+    render(<ModelingSetupHeader data={booleanData} schema={schema} setup={{ ...setup, outcomePositiveLevel: true }} onSetupChange={onSetupChange} regime={null} onRegimeChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Event to model"), { target: { value: "false" } });
+    expect(onSetupChange).toHaveBeenLastCalledWith(expect.objectContaining({ outcomePositiveLevel: false }));
+  });
+
+  it("keeps a numeric event code as the option string, as before v3.19.3", () => {
+    const onSetupChange = vi.fn();
+    render(<ModelingSetupHeader data={data} schema={schema} setup={{ ...setup, outcomePositiveLevel: "1" }} onSetupChange={onSetupChange} regime={null} onRegimeChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Event to model"), { target: { value: "0" } });
+    expect(onSetupChange).toHaveBeenLastCalledWith(expect.objectContaining({ outcomePositiveLevel: "0" }));
+  });
+
   it("selects and clears all candidate predictors", () => {
     const onSetupChange = vi.fn();
     const { rerender } = render(

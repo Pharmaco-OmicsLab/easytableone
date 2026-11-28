@@ -42,6 +42,9 @@ export default function SheetHeaderStage({ embedded = false }: SheetHeaderStageP
     setHeaderRowIndex,
     data,
     setData,
+    loadedDatasetKey,
+    setLoadedDatasetKey,
+    resetForNewDataset,
     setStage,
     setError,
   } = useStore();
@@ -154,6 +157,11 @@ export default function SheetHeaderStage({ embedded = false }: SheetHeaderStageP
       const arrayBuffer = await file?.arrayBuffer();
       const workbook = XLSX.read(arrayBuffer, { type: "array" });
       const df = parseXLSXSheet(workbook, selectedSheet, headerRowIndex, file?.name);
+      const datasetKey = `${file?.name}|${file?.size}|${file?.lastModified}|${selectedSheet}|${headerRowIndex}`;
+      if (datasetKey !== loadedDatasetKey) {
+        resetForNewDataset({ keepWorkbook: true });
+        setLoadedDatasetKey(datasetKey);
+      }
       if (!setData(df)) return;
       setStage(3);
     } catch (err: any) {

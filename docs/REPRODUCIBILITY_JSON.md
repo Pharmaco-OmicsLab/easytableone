@@ -1,5 +1,5 @@
 This document describes the reproducibility JSON export and privacy boundary.
-It describes release v3.41 (Phase 51 Round 3 Part B).
+This document describes EasyTableOne v3.19.3.
 
 # Reproducibility JSON
 
@@ -48,7 +48,7 @@ The schema describes columns and coding, not observations. `outlierActions[].row
 ```json
 {
   "aggregateOnlyNotice": "Aggregate summaries only; no row-level observations are included.",
-  "appVersion": "3.40.0",
+  "appVersion": "3.19.3",
   "rulesetVersion": "1.7",
   "rulesetProvenance": { "source_title": "NEJM Author Center — New Manuscripts: Statistical Reporting Guidelines (A.1.g)", "source_url": "https://www.nejm.org/author-center/new-manuscripts", "retrieved_on": "2026-10-09", "last_reviewed_on": "2026-10-09", "notes": "…" },
   "libraryVersions": { "numpy": "…", "scipy": "…" },
@@ -56,7 +56,7 @@ The schema describes columns and coding, not observations. `outlierActions[].row
   "schema": {},
   "results": {},
   "formattedTable": {},
-  "generatedAt": "2026-10-11T00:00:00.000Z",
+  "generatedAt": "<release timestamp>",
   "dataQualityWarnings": []
 }
 ```

@@ -49,7 +49,7 @@ function pyLiteral(value: unknown): string {
   return 'None';
 }
 
-function resolveLabel(schemaCol: SchemaColumn | undefined, code: string | number): string {
+function resolveLabel(schemaCol: SchemaColumn | undefined, code: string | number | boolean): string {
   if (!schemaCol?.levels) return String(code);
   const lv = schemaCol.levels.find(
     (l) => String(l.code) === String(code) || l.code === code

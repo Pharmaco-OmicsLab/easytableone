@@ -1,21 +1,55 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isPublicPath } from "../scripts/mirror-check.mjs";
 import { generateReproducibilityJson } from "../src/core/export/reproducibilityJson";
 import { formatTable, journalRulesets } from "../src/core/format/formatTable";
 import { dummyPlan, dummySchema, mockStats } from "./format/mockStats";
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+const ignoredDirs = new Set(["node_modules", "dist", "dist-ssr", ".git", ".pnpm-store", ".cache", ".tmp", ".tmp-vitest", ".agents", ".claude", ".cursor", ".gemini", "docs/api", "_materials", "test-results", "bench-data", "tmp", "mockups", "logs"]);
+function publicMarkdownFiles(directory = root): string[] {
+  return readdirSync(directory).flatMap((name) => {
+    const absolute = resolve(directory, name);
+    const relative = absolute.slice(root.length + 1).replaceAll("\\", "/");
+    if (statSync(absolute).isDirectory()) return ignoredDirs.has(relative) || [...ignoredDirs].some((ignored) => relative.startsWith(`${ignored}/`)) ? [] : publicMarkdownFiles(absolute);
+    return relative.endsWith(".md") && isPublicPath(relative) ? [relative] : [];
+  });
+}
 
 describe("public documentation consistency", () => {
+  it("uses the app release version in every guide and example", () => {
+    const pkg = JSON.parse(read("package.json")) as { version: string };
+    for (const name of readdirSync(resolve(root, "docs")).filter((file) => file.endsWith(".md") && file !== "data-model-fields.md" && file !== "RELEASE_NOTES.md")) {
+      const lines = read(`docs/${name}`).split(/\r?\n/);
+      expect(lines.filter((line) => line.trim())[1], name).toBe(`This document describes EasyTableOne v${pkg.version}.`);
+    }
+    const publicDocs = publicMarkdownFiles().filter((file) => file.startsWith("docs/"));
+    const matches = publicDocs.flatMap((file) => [...read(file).matchAll(/"appVersion"\s*:\s*"([^"]+)"/g)].map((match) => ({ file, version: match[1] })));
+    expect(matches.some(({ file }) => file === "docs/REPRODUCIBILITY_JSON.md")).toBe(true);
+    for (const match of matches) expect(match.version, match.file).toBe(pkg.version);
+    const dataModel = read("docs/DATA_MODEL.md");
+    expect(dataModel).toContain(`This document describes EasyTableOne v${pkg.version}.`);
+    expect(dataModel).toContain(`https://pharmaco-omicslab.github.io/easytableone/schemas/v${pkg.version}/Schema.schema.json`);
+    expect(read("docs/data-model-fields.md").split(/\r?\n/)[2]).toBe(`This document describes EasyTableOne v${pkg.version}.`);
+    expect(read("docs/RELEASE_NOTES.md").split(/\r?\n/).filter((line) => line.trim())[1]).toBe(`This document describes EasyTableOne v${pkg.version}.`);
+  });
+
+  it("keeps public markdown free of internal project labels", () => {
+    const patterns = [/Phase\s+\d/i, /Round\s+\d/i, /Session\s+\d/i, /\bD\d{2,3}\b/, /v3\.[2-9]\d/];
+    for (const file of publicMarkdownFiles()) {
+      for (const pattern of patterns) expect(read(file), file).not.toMatch(pattern);
+    }
+  });
+
   it("documents exactly the top-level reproducibility keys the generator can emit", () => {
     const formattedTable = formatTable(mockStats, "NEJM", dummyPlan, dummySchema, "3.40.0-test");
     const output = JSON.parse(generateReproducibilityJson({
       plan: {
         ...dummyPlan,
         userOverrides: { pValueThreshold: "<0.001" },
-        testOverrides: [{ variable: "Age", method: "welch", timestamp: "2026-10-11T00:00:00.000Z" }],
+        testOverrides: [{ variable: "Age", method: "welch_t_test", timestamp: "2026-10-11T00:00:00.000Z" }],
       },
       schema: dummySchema,
       results: mockStats,

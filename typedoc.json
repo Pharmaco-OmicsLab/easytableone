@@ -1,4 +1,20 @@
 {
+  "name": "EasyTableOne",
+  "includeVersion": true,
+  "readme": "README.md",
+  "projectDocuments": [
+    "docs/ARCHITECTURE.md",
+    "docs/DATA_MODEL.md",
+    "docs/data-model-fields.md",
+    "docs/STATISTICAL_REFERENCE.md",
+    "docs/RULESETS.md",
+    "docs/REPRODUCIBILITY_JSON.md",
+    "docs/DATA_LOCALITY.md",
+    "docs/BROWSER_TEST_CHECKLIST.md",
+    "docs/DEVELOPING.md",
+    "CONTRIBUTING.md",
+    "docs/RELEASE_NOTES.md"
+  ],
   "tsconfig": "tsconfig.app.json",
   "entryPointStrategy": "expand",
   "entryPoints": [
@@ -16,7 +32,7 @@
     "src/core/bounds/boundsChecker.ts",
     "src/core/bounds/types.ts"
   ],
-  "exclude": ["**/*.test.ts", "**/*.test.tsx"],
+  "exclude": ["**/*.test.ts", "**/*.test.tsx", "**/schemaTypeCheck.ts"],
   "skipErrorChecking": true,
   "requiredToBeDocumented": ["CallSignature", "TypeAlias", "Variable", "Class", "Enum", "EnumMember"],
   "validation": { "notDocumented": true },

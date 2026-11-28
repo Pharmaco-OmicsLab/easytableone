@@ -278,5 +278,32 @@ describe('QAStage — Layout & Actions (Round 8b)', () => {
     );
     expect(formatted.dataQualityNotes?.some((n) => n.includes("Merged 2 whitespace variants in *colA* to 'pallar'; applied."))).toBe(true);
   });
+
+  it('preserves QA records and polish dismissals when treating a value as missing', () => {
+    seedStoreWithQAReport([]);
+    useStore.setState({
+      qaReport: {
+        columns: [{
+          name: 'colA', missingCount: 0, missingPercent: 0, cardinality: 2, flags: [],
+          dictionaryViolations: {
+            declaredCodes: [1],
+            undeclaredValues: [{ value: 2, rowIndices: [1], count: 1 }],
+            resolutionStatus: 'unresolved',
+          },
+        }],
+        overallCompletenessPercent: 100,
+        blockingErrors: [{ kind: 'dictionary_compliance', columns: ['colA'], message: 'undeclared value' }],
+      } as any,
+    });
+    render(<QAStage />);
+    const existingRecord = { id: 'current-record' } as any;
+    useStore.setState({ dataQualityRecords: [existingRecord], dismissedPolishFindings: new Set(['current-dismissal']) });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Treat as missing for this column' }));
+
+    expect(useStore.getState().data?.rows).toEqual([[1], [null]]);
+    expect(useStore.getState().dataQualityRecords).toEqual([existingRecord]);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set(['current-dismissal']));
+  });
 });
 

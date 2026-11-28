@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "perVariable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "string",
+            "description": "Name of the analyzed variable."
+          },
+          "summaryByGroup": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  }
+                ]
+              }
+            },
+            "description": "Summary statistics keyed by comparison group; percentages use the 0–100 scale."
+          },
+          "overallSummary": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            "description": "Summary statistics across all included groups; percentages use the 0–100 scale."
+          },
+          "test": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the selected statistical test."
+              },
+              "statistic": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Computed test statistic, if available."
+              },
+              "pValue": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Reported P value, if available."
+              },
+              "df": {
+                "description": "Degrees of freedom, when reported.",
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "originalPValue": {
+                "description": "P value before multiple-testing correction, when retained.",
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "auxiliary": {
+                "description": "Additional method-specific test metadata.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "name",
+              "statistic",
+              "pValue"
+            ],
+            "description": "Selected test, statistic, P value, and method-specific metadata."
+          },
+          "smd": {
+            "description": "Standardized mean difference when available.",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postHoc": {
+            "description": "Pairwise comparisons following an eligible omnibus test.",
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "description": "Reason pairwise comparisons were performed."
+              },
+              "correction": {
+                "type": "string",
+                "enum": [
+                  "tukey",
+                  "holm"
+                ],
+                "description": "Multiplicity correction applied to pairwise comparisons."
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "tukey_hsd",
+                  "dunn",
+                  "pairwise_chi_square_fisher"
+                ],
+                "description": "Method used for pairwise comparisons."
+              },
+              "pairs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "groupA": {
+                      "type": "string",
+                      "description": "First group in the comparison."
+                    },
+                    "groupB": {
+                      "type": "string",
+                      "description": "Second group in the comparison."
+                    },
+                    "pValueRaw": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Unadjusted pairwise P value."
+                    },
+                    "pValueCorrected": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Multiplicity-adjusted pairwise P value."
+                    },
+                    "perPairTest": {
+                      "description": "Test used for this pair, when reported.",
+                      "type": "string"
+                    },
+                    "significant": {
+                      "type": "boolean",
+                      "description": "Whether the corrected comparison is significant."
+                    }
+                  },
+                  "required": [
+                    "groupA",
+                    "groupB",
+                    "pValueRaw",
+                    "pValueCorrected",
+                    "significant"
+                  ]
+                },
+                "description": "Group pairs with raw and corrected P values and significance."
+              },
+              "caveat": {
+                "description": "Limitation disclosed with the comparisons.",
+                "type": "string"
+              },
+              "error": {
+                "description": "Error encountered while computing pairwise comparisons.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "correction",
+              "method",
+              "pairs"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warnings and explanatory notes for this variable."
+          },
+          "plotData": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "continuous",
+                  "categorical"
+                ],
+                "description": "Kind of variable represented in the plot data."
+              },
+              "raw": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "val": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "description": "Observed value for one plotted observation."
+                    },
+                    "group": {
+                      "type": "string",
+                      "description": "Group code for that observation."
+                    }
+                  },
+                  "required": [
+                    "val",
+                    "group"
+                  ]
+                },
+                "description": "Observed values used to draw the plot."
+              },
+              "qq": {
+                "description": "Quantile-quantile plot data when available.",
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "theoretical": {
+                          "type": "number",
+                          "description": "Theoretical quantile."
+                        },
+                        "sample": {
+                          "type": "number",
+                          "description": "Observed sample quantile."
+                        },
+                        "group": {
+                          "type": "string",
+                          "description": "Group code for this point."
+                        }
+                      },
+                      "required": [
+                        "theoretical",
+                        "sample",
+                        "group"
+                      ]
+                    },
+                    "description": "Points used in the quantile-quantile plot."
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "description": "Horizontal coordinate."
+                        },
+                        "y": {
+                          "type": "number",
+                          "description": "Vertical coordinate."
+                        },
+                        "group": {
+                          "type": "string",
+                          "description": "Group code for this line point."
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                        "group"
+                      ]
+                    },
+                    "description": "Reference line points for each group."
+                  }
+                },
+                "required": [
+                  "points",
+                  "lines"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "raw"
+            ],
+            "description": "Observation-level plot data is not validated at runtime for performance and is absent from reproducibility records."
+          }
+        },
+        "required": [
+          "variable",
+          "summaryByGroup",
+          "overallSummary",
+          "test",
+          "notes"
+        ]
+      },
+      "description": "Results for each included variable."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Stringified group code; display labels are resolved later."
+          },
+          "n": {
+            "type": "number",
+            "description": "Number of observations in the comparison group."
+          }
+        },
+        "required": [
+          "name",
+          "n"
+        ]
+      },
+      "description": "Names and observation counts of comparison groups."
+    },
+    "totalN": {
+      "type": "number",
+      "description": "Total number of observations included in the grouped analysis."
+    },
+    "computeMetadata": {
+      "type": "object",
+      "properties": {
+        "libVersions": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Versions of scientific libraries used by the worker."
+        },
+        "seed": {
+          "type": "number",
+          "description": "Random seed used by the statistical engine."
+        }
+      },
+      "required": [
+        "libVersions",
+        "seed"
+      ],
+      "description": "Scientific library versions and seed used for computation."
+    }
+  },
+  "required": [
+    "perVariable",
+    "groups",
+    "totalN",
+    "computeMetadata"
+  ],
+  "additionalProperties": false,
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/StatisticalResults.schema.json",
+  "title": "Statistical Results",
+  "description": "Statistical Results data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "version": "3.19.3"
+}

@@ -1,6 +1,6 @@
 # EasyTableOne — Frequently Asked Questions
 
-_Source of truth for the FAQ modal content. Codex reads this file when implementing the FAQ modal; do not restructure the format without also updating the modal. Content reflects the live app as of PLAN v2.90 (Phase 25 R1)._
+_Source of truth for the FAQ modal content; do not restructure the format without also updating the modal._
 
 ---
 

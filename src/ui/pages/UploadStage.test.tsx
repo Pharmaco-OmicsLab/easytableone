@@ -61,6 +61,7 @@ describe("UploadStage study configuration", () => {
   });
 
   it("keeps Stage 1 after file selection and proceeds only when the user clicks Proceed", async () => {
+    useStore.setState({ auditLog: [{ timestamp: "t", action: "old", details: {} }], dataQualityRecords: [{ id: "old" } as any], dismissedPolishFindings: new Set(["old"]) });
     render(<UploadStage />);
 
     const file = new File(["group,age\nA,10\nB,20\n"], "study.csv", { type: "text/csv" });
@@ -68,6 +69,10 @@ describe("UploadStage study configuration", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => expect(useStore.getState().data?.rows.length).toBe(2));
+    expect(useStore.getState().auditLog).toEqual([]);
+    expect(useStore.getState().dataQualityRecords).toEqual([]);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set());
+    expect(useStore.getState().loadedDatasetKey).toBe(`${file.name}|${file.size}|${file.lastModified}`);
     expect(useStore.getState().stage).toBe(1);
 
     const proceed = screen.getByRole("button", { name: "Proceed to Sheet & Header ->" });
@@ -75,6 +80,25 @@ describe("UploadStage study configuration", () => {
     fireEvent.click(proceed);
 
     expect(useStore.getState().stage).toBe(2);
+  });
+
+  it("keeps the analysis state and full dataset key when the same file is uploaded again", async () => {
+    const file = new File(["group,age\nA,10\nB,20\n"], "study.csv", { type: "text/csv", lastModified: 7 });
+    const fullKey = `${file.name}|${file.size}|${file.lastModified}|Data|2`;
+    useStore.setState({
+      loadedDatasetKey: fullKey,
+      plan: { includedVariables: ["age"] } as any,
+      outlierActions: { age: [{ rowIndex: 0, action: "exclude" }] },
+      auditLog: [{ timestamp: "t", action: "kept", details: {} }],
+    } as any);
+    render(<UploadStage />);
+    fireEvent.change(document.querySelector("#fileInput") as HTMLInputElement, { target: { files: [file] } });
+
+    await waitFor(() => expect(useStore.getState().data?.rows.length).toBe(2));
+    expect(useStore.getState().loadedDatasetKey).toBe(fullKey);
+    expect(useStore.getState().plan?.includedVariables).toEqual(["age"]);
+    expect(useStore.getState().outlierActions.age).toHaveLength(1);
+    expect(useStore.getState().auditLog).toHaveLength(1);
   });
 
   it("renders embedded upload without Study settings or a file confirmation button", async () => {

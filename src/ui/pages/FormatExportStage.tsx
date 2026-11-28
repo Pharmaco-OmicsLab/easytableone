@@ -36,6 +36,7 @@ import AboutThisStep from "../components/AboutThisStep";
 import EmptyState from "../components/EmptyState";
 import StepActionBar from "../layout/StepActionBar";
 import { useToast } from "../layout/Toast";
+import { ContractViolationError } from "../../core/types/contract";
 
 export function getUniqueZipFilename(filename: string, usedNames: Set<string>): string {
   if (!usedNames.has(filename)) {
@@ -129,15 +130,16 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
     [journalId, plan?.userOverrides]
   );
 
-  const formattedTable = useMemo(() => {
-    if (!stats || !plan || !schema) return null;
+  const formatted = useMemo(() => {
+    if (!stats || !plan || !schema) return { table: null, error: null };
     try {
-      return formatTable(stats, journalId, plan, schema, APP_VERSION, dataQualityRecords, qaReport);
+      return { table: formatTable(stats, journalId, plan, schema, APP_VERSION, dataQualityRecords, qaReport), error: null };
     } catch (err) {
-      console.error(err);
-      return null;
+      if (err instanceof ContractViolationError) return { table: null, error: err.message };
+      throw err;
     }
   }, [stats, journalId, plan, schema, dataQualityRecords, qaReport]);
+  const formattedTable = formatted.table;
 
   const resultsSummary = useMemo(() => {
     if (!stats || !plan || !schema) return "";
@@ -296,6 +298,7 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
       return;
     }
 
+    try {
     let hashHex: string | undefined;
     if (includeInputDataHashInRepro) {
       const dataStr = JSON.stringify(data.rows);
@@ -310,6 +313,14 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
       ...(hashHex && { inputDataHash: hashHex }),
     });
     triggerDownload(new Blob([jsonStr], { type: "application/json;charset=utf-8;" }), "reproducibility.json");
+    } catch (error) {
+      if (error instanceof ContractViolationError) {
+        if (exportErrorHandlerRef.current) throw error;
+        reportExportError(error.message);
+        return;
+      }
+      throw error;
+    }
   };
 
   /** Step 5 — Diagnostics CSV */
@@ -807,6 +818,7 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
         await action();
         if (captured.length === before && errors.length === errorCount) errors.push({ label, message: "Export did not produce a file." });
       } catch (error) {
+        if (error instanceof ContractViolationError) throw error;
         errors.push({ label, message: error instanceof Error ? error.message : String(error) });
       } finally {
         downloadCaptureRef.current = null;
@@ -888,6 +900,10 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
         action={{ label: "Go to Statistical Review", onClick: () => setStage(7) }}
       />
     );
+  }
+
+  if (formatted.error) {
+    return <div role="alert" className="whitespace-pre-line rounded-md bg-red-50 p-4 text-red-800">{formatted.error}</div>;
   }
 
   return (
@@ -1263,7 +1279,7 @@ export default function FormatExportStage({ engineReady = true, engineError = fa
         status={hasDownloaded ? { tone: "ok", text: "Downloaded" } : { tone: "info", text: "Table 1 ready to export" }}
         engineReady={engineReady}
         engineError={engineError}
-        primary={{ label: "Download All", testId: "download-all-action", needsEngine: true, onClick: handleDownloadAll }}
+        primary={{ label: "Download All", testId: "download-all-action", needsEngine: true, disabledReason: formatted.error ?? undefined, onClick: handleDownloadAll }}
       />
     </div>
   );

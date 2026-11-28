@@ -74,6 +74,21 @@ export default function ModelingSetupHeader({ data, schema, setup, onSetupChange
   const currentOutcomeEligible = eligibleOutcomes.some((c) => c.name === setup.outcome);
   const outcomeColumn = schema.columns.find((c) => c.name === setup.outcome);
   const outcomeLevels = useMemo(() => observedLevels(data, setup.outcome), [data, setup.outcome]);
+  // Only boolean codes are kept typed (the worker compares str(level), so "false" would not match False).
+  // String and numeric levels stay as the option string, exactly as before v3.19.3.
+  const outcomeCodeFor = (level: string): string | boolean => {
+    const index = data.columns.findIndex((column) => column.name === setup.outcome);
+    let value: unknown = undefined;
+    for (const row of data.rows) {
+      const item = row[index];
+      if (item !== null && item !== "" && String(item) === level) {
+        value = item;
+        break;
+      }
+    }
+    const code = value ?? outcomeColumn?.levels?.find((item) => String(item.code) === level)?.code;
+    return typeof code === "boolean" ? code : level;
+  };
   const modeledEvent = useMemo(
     () => inferModeledEvent(outcomeLevels, outcomeColumn, setup.outcomePositiveLevel),
     [outcomeColumn, outcomeLevels, setup.outcomePositiveLevel],
@@ -121,8 +136,8 @@ export default function ModelingSetupHeader({ data, schema, setup, onSetupChange
 
   useEffect(() => {
     if (!currentOutcomeEligible || !modeledEvent.event) return;
-    if (setup.outcomePositiveLevel !== modeledEvent.event) {
-      onSetupChange({ ...setup, outcomePositiveLevel: modeledEvent.event });
+    if (setup.outcomePositiveLevel == null || String(setup.outcomePositiveLevel) !== modeledEvent.event) {
+      onSetupChange({ ...setup, outcomePositiveLevel: outcomeCodeFor(modeledEvent.event) });
     }
   }, [currentOutcomeEligible, modeledEvent.event, onSetupChange, setup]);
 
@@ -203,7 +218,7 @@ export default function ModelingSetupHeader({ data, schema, setup, onSetupChange
                 aria-label="Event to model"
                 className="mt-1 w-full rounded border border-gray-300 bg-white p-2 text-sm"
                 value={modeledEvent.event}
-                onChange={(e) => update({ outcomePositiveLevel: e.target.value })}
+                onChange={(e) => update({ outcomePositiveLevel: outcomeCodeFor(e.target.value) })}
               >
                 {outcomeLevels.map((level) => (
                   <option key={level} value={level}>{outcomeColumn ? resolveLevelLabel(level, outcomeColumn) : level}</option>

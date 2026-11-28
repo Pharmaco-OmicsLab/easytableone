@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as XLSX from "xlsx";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -223,6 +223,48 @@ describe("ImportStage", () => {
     expect(screen.getByText(/Adult · Metric units · Design not specified/)).toBeDefined();
   });
 
+  it("clears the previous plan and row choices when replacing a dataset with a shared column", async () => {
+    useStore.setState({
+      stage: 1,
+      file: new File(["arm,age\nA,34\n"], "first.csv", { type: "text/csv" }),
+      data: dataFrame("first.csv"),
+      plan: { includedVariables: ["age"], variableConfig: { age: { displayLevel: "34" } }, testOverrides: { age: "mann_whitney" }, userOverrides: { age: { pValueThreshold: 0.01 } } } as any,
+      outlierActions: { age: [{ rowIndex: 1, action: "exclude" }] },
+      stats: { perVariable: [{ variable: "age" }] } as any,
+    } as any);
+    render(<ImportStage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    fireEvent.change(screen.getByTestId("upload-file-input"), {
+      target: { files: [new File(["age,weight\n52,70\n"], "second.csv", { type: "text/csv" })] },
+    });
+    await waitFor(() => expect(useStore.getState().data?.columns.map((column) => column.name)).toEqual(["age", "weight"]));
+
+    expect(useStore.getState().plan).toBeNull();
+    expect(useStore.getState().outlierActions).toEqual({});
+    expect(useStore.getState().stats).toBeNull();
+  });
+
+  it("keeps completed File and Study sections after an embedded dictionary contract error", () => {
+    const originalSetter = useStore.getState().setSchema;
+    useStore.setState({
+      stage: 3,
+      file: new File(["arm,age\nA,34\n"], "cohort.csv", { type: "text/csv" }),
+      data: dataFrame(),
+      setSchema: () => { useStore.setState({ error: "Internal consistency check failed (Schema)\ncolumns.0.name: Invalid" }); return false; },
+    } as any);
+    try {
+      render(<ImportStage />);
+      act(() => fireEvent.click(screen.getByTestId("dictionary-skip")));
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(screen.getByTestId("import-section-file").getAttribute("data-state")).toBe("done");
+      expect(screen.getByTestId("import-section-study").getAttribute("data-state")).toBe("done");
+      expect(screen.getByRole("alert").firstElementChild?.className).toContain("whitespace-pre-line");
+    } finally {
+      useStore.setState({ setSchema: originalSetter, error: null });
+    }
+  });
+
   it("keeps large-N notices visible after File collapses", () => {
     useStore.setState({
       stage: 1,
@@ -241,11 +283,15 @@ describe("ImportStage", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeDefined();
   });
 
-  it("Replace returns to stage 1 and clears the file", () => {
+  it("Replace returns to stage 1 and clears the file and audit log", () => {
     useStore.setState({
       stage: 3,
       file: new File(["arm,age\nA,34\n"], "cohort.csv", { type: "text/csv" }),
       data: dataFrame(),
+      auditLog: [{ timestamp: "2026-11-27T00:00:00.000Z", action: "Old dataset", details: {} }],
+      dataQualityRecords: [{ id: "old" } as any],
+      dismissedPolishFindings: new Set(["old"]),
+      loadedDatasetKey: "old",
     } as any);
 
     render(<ImportStage />);
@@ -253,6 +299,10 @@ describe("ImportStage", () => {
 
     expect(useStore.getState().stage).toBe(1);
     expect(useStore.getState().file).toBeNull();
+    expect(useStore.getState().auditLog).toEqual([]);
+    expect(useStore.getState().dataQualityRecords).toEqual([]);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set());
+    expect(useStore.getState().loadedDatasetKey).toBeNull();
     expect(useStore.getState().data).toBeNull();
   });
 

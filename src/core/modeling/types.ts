@@ -6,9 +6,9 @@ export type ImputationPolicy = "complete_case" | "mean" | "median" | "mode" | "c
 
 export interface ModelingSetup {
   outcome: string;
-  outcomePositiveLevel?: string | null;
+  outcomePositiveLevel?: string | number | boolean | null;
   predictors: string[];
-  referenceLevels: Record<string, string | number>;
+  referenceLevels: Record<string, string | number | boolean>;
   imputation: {
     policy: ImputationPolicy;
     m: number;
@@ -293,7 +293,7 @@ function naturalLevelKey(value: string): [number, string | number] {
 export function inferModeledEvent(
   levels: string[],
   schemaCol?: Pick<SchemaColumn, "referenceLevel"> | null,
-  explicitPositiveLevel?: string | number | null,
+  explicitPositiveLevel?: string | number | boolean | null,
 ): { event: string | null; reference: string | null; source: "explicit" | "referenceLevel" | "heuristic" | "none" } {
   if (levels.length !== 2) return { event: null, reference: null, source: "none" };
   const levelByString = new Map(levels.map((level) => [String(level), level]));

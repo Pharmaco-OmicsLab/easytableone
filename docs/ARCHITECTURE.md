@@ -1,5 +1,5 @@
 This document explains EasyTableOne's browser-side architecture and data flow.
-It describes release v3.40 (Phase 51 Round 3 Part A).
+This document describes EasyTableOne v3.19.3.
 
 # Architecture
 
@@ -24,8 +24,17 @@ The React application and export builders run on the main thread. The module Web
 | `StatisticalResults` | `src/core/types/index.ts` (`StatisticalResultsSchema`) | Group summaries, tests, p values and metadata; worker → preview, formatter, reports. |
 | `JournalRuleset` | `src/core/types/index.ts` (`JournalRulesetSchema`) | Versioned formatting policy from `journal_rulesets.json`; formatter and exports consume it. |
 | `FormattedTable` | `src/core/types/index.ts` (`FormattedTableSchema`) | Header, rows, notes and methods; formatter → DOCX, XLSX, CSV, LaTeX, HTML and JSON. |
-| `ModelingResults` | `src/core/modeling/types.ts` (`ModelingResults` TypeScript interface; no Zod runtime schema exists) | Logistic and ML estimates, validation, diagnostics and curves; modeling worker → reports and reproducibility JSON. |
+| `ModelingResults` | `src/core/modeling/schemas.ts` (`ModelingResultsSchema`) | Logistic and ML estimates, validation, diagnostics and curves; modeling worker → reports and reproducibility JSON. |
+| `ReproducibilityRecord` | `src/core/export/reproducibilitySchema.ts` (`ReproducibilityRecordSchema`) | Aggregate-only analysis record with optional modeling metadata and input hash. |
 | `AuditEntry` | `src/core/types/index.ts` (`AuditEntrySchema`) | Timestamped action and details; workflow → analysis plan and reproducibility record. |
+
+All seven pipeline boundaries use runtime contract validation: the store schema setter and schema-writing paths validate `Schema`; `runTable1` and recomputation validate `AnalysisPlan`; the statistical worker response is parsed as `StatisticalResults`; journal rules are validated when loaded as `JournalRuleset`; the modeling client validates logistic, ML, and logistic-validation results; `formatTable` validates `FormattedTable`; and `generateReproducibilityJson` validates `ReproducibilityRecord` before serialization. Contract failures stop the active operation and use the application error banner.
+
+Generated JSON Schemas are published at the URLs listed in the [data-model guide](DATA_MODEL.md); the [data-model field dictionary](data-model-fields.md) and [field counts](data-model-stats.json) accompany them.
+
+### Data-model diagram
+
+![EasyTableOne data model](figures/data_model.svg)
 
 ```mermaid
 flowchart LR

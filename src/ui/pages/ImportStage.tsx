@@ -57,6 +57,8 @@ export default function ImportStage() {
     setSelectedSheet,
     setSchema,
     setDataQualityRecords,
+    resetForNewDataset,
+    setLoadedDatasetKey,
     setError,
     error,
   } = useStore();
@@ -79,9 +81,12 @@ export default function ImportStage() {
     setSchema(null);
     setError(null);
     setDataQualityRecords([]);
+    resetForNewDataset();
+    setLoadedDatasetKey(null);
   };
-  const hasParsedFile = Boolean(file && !error && (data || sheets.length > 0));
-  const fileActive = stage === 1 && (!hasParsedFile || Boolean(error));
+  const hasParsedFile = Boolean(file && (data || sheets.length > 0));
+  const fileStepError = Boolean(error && (!file || (!data && sheets.length === 0)));
+  const fileActive = stage === 1 && (!hasParsedFile || fileStepError);
   const studyActive = stage === 1 && hasParsedFile;
   const showLargeFileWarning = Boolean(file && file.size > 25 * 1024 * 1024);
   const showLargeNNotice = Boolean(hasParsedFile && data && data.rows.length > LARGE_N_NOTICE_THRESHOLD);
@@ -108,7 +113,7 @@ export default function ImportStage() {
       {(showLargeFileWarning || showLargeNNotice || error) && <div className="mb-4 space-y-3" role={error ? "alert" : "status"}>
         {showLargeFileWarning && file && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">This file is {(file.size / (1024 * 1024)).toFixed(1)} MB. EasyTableOne uses your browser's memory and CPU, so later steps may take longer on very large files.</div>}
         {showLargeNNotice && data && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{describeLargeNNotice(data.rows.length)}</div>}
-        {error && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
+        {error && <div className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
       </div>}
       <div className="space-y-4">
         <div data-testid="import-section-file" data-state={fileStatus}><SectionCard n={1} title="File" status={fileStatus} summary={fileSummary} action="Replace" onAction={replaceFile} activePanel={fileStatus === "active"}>{fileStatus === "active" && <UploadStage embedded />}</SectionCard></div>

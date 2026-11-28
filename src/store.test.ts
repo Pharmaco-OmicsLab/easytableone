@@ -69,6 +69,7 @@ const plan = {
 beforeEach(() => {
   useStore.setState({
     data: null,
+    loadedDatasetKey: null,
     schema: null,
     plan: null,
     edaResults: null,
@@ -78,6 +79,13 @@ beforeEach(() => {
 });
 
 describe("store EDA cache invalidation", () => {
+  it("keeps the previous schema and reports a failed contract", () => {
+    useStore.setState({ schema, error: null });
+    useStore.getState().setSchema({ columns: [{ name: "invalid" }] } as any);
+    expect(useStore.getState().schema).toBe(schema);
+    expect(useStore.getState().error).toContain("Internal consistency check failed (Schema)");
+    expect(useStore.getState().error).toContain("columns.0.inferredType");
+  });
   it("rejects over-limit frames before storing them and accepts the exact limit", () => {
     const tooLarge = { ...data, rows: Array.from({ length: MAX_DATA_ROWS + 1 }, () => [1]) };
     expect(useStore.getState().setData(tooLarge)).toBe(false);
@@ -116,6 +124,104 @@ describe("store EDA cache invalidation", () => {
     expect(useStore.getState().edaResults).toBeNull();
     expect(useStore.getState().modelingSetup).toBeNull();
     expect(useStore.getState().modelingResults).toBeNull();
+  });
+
+  it("resets audit, QA records, and polish dismissals explicitly", () => {
+    const auditEntry = { timestamp: "2026-11-27T00:00:00.000Z", action: "Old dataset", details: {} };
+    const qualityRecord = { id: "old-record" } as any;
+    useStore.setState({ data, auditLog: [auditEntry], dataQualityRecords: [qualityRecord], dismissedPolishFindings: new Set(["old"]) });
+    useStore.getState().resetForNewDataset();
+    expect(useStore.getState().auditLog).toEqual([]);
+    expect(useStore.getState().dataQualityRecords).toEqual([]);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set());
+  });
+
+  it("keeps the workbook sheet list, sheet and header row for a new sheet of the same file", () => {
+    const sheets = [{ name: "Data", rowCount: 1, colCount: 1, isLikelyDictionary: false }, { name: "Other", rowCount: 1, colCount: 1, isLikelyDictionary: false }];
+    useStore.setState({ data, plan, sheets, selectedSheet: "Other", headerRowIndex: 2, auditLog: [{ timestamp: "t", action: "old", details: {} }] } as any);
+    useStore.getState().resetForNewDataset({ keepWorkbook: true });
+    const state = useStore.getState();
+    expect(state.plan).toBeNull();
+    expect(state.auditLog).toEqual([]);
+    expect(state.sheets).toEqual(sheets);
+    expect(state.selectedSheet).toBe("Other");
+    expect(state.headerRowIndex).toBe(2);
+  });
+
+  it("clears dataset analysis state while keeping study and user preferences", () => {
+    const kept = {
+      researchPopulation: "pediatric" as const,
+      unitSystem: "imperial" as const,
+      studyDesign: "randomized_trial" as const,
+      journalId: "JAMA",
+      includeInputDataHashInRepro: true,
+      tutorialOpen: true,
+      faqOpen: true,
+      aboutOpen: true,
+      welcomeOpen: true,
+      explanationDepth: "deep" as const,
+    };
+    useStore.setState({
+      ...kept,
+      data,
+      schema,
+      plan,
+      draftGroupingVariable: "a",
+      outlierActions: { a: [{ rowIndex: 0, action: "exclude" }] },
+      stats: { perVariable: [] } as any,
+      edaResults,
+      modelingEnabled: true,
+      modelingSetup,
+      modelingResults,
+      qaReport: { generatedAt: "old" } as any,
+      dataQualityFindings: [{ variable: "a" } as any],
+      dataQualityRecords: [{ id: "old" } as any],
+      dismissedPolishFindings: new Set(["old"]),
+      ordinalReorderFocusColumn: "a",
+      auditLog: [{ timestamp: "t", action: "old", details: {} }],
+      sheets: [{ name: "Old", rowCount: 1, colCount: 1, isLikelyDictionary: false }],
+      selectedSheet: "Old",
+      headerRowIndex: 3,
+      error: "old error",
+    } as any);
+
+    useStore.getState().resetForNewDataset();
+    const state = useStore.getState();
+    for (const field of ["data", "schema", "plan", "draftGroupingVariable", "stats", "edaResults", "modelingSetup", "modelingResults", "qaReport", "error", "selectedSheet"]) {
+      expect(state[field as keyof typeof state], field).toBeNull();
+    }
+    expect(state.outlierActions).toEqual({});
+    expect(state.modelingEnabled).toBe(false);
+    expect(state.dataQualityFindings).toEqual([]);
+    expect(state.dataQualityRecords).toEqual([]);
+    expect(state.dismissedPolishFindings).toEqual(new Set());
+    expect(state.ordinalReorderFocusColumn).toBeNull();
+    expect(state.auditLog).toEqual([]);
+    expect(state.sheets).toEqual([]);
+    expect(state.headerRowIndex).toBe(0);
+    expect({
+      researchPopulation: state.researchPopulation,
+      unitSystem: state.unitSystem,
+      studyDesign: state.studyDesign,
+      journalId: state.journalId,
+      includeInputDataHashInRepro: state.includeInputDataHashInRepro,
+      tutorialOpen: state.tutorialOpen,
+      faqOpen: state.faqOpen,
+      aboutOpen: state.aboutOpen,
+      welcomeOpen: state.welcomeOpen,
+      explanationDepth: state.explanationDepth,
+    }).toEqual(kept);
+  });
+
+  it("preserves dataset history when setData receives transformed rows", () => {
+    const auditEntry = { timestamp: "2026-11-27T00:00:00.000Z", action: "Current dataset", details: {} };
+    const qualityRecord = { id: "current-record" } as any;
+    const dismissed = new Set(["current"]);
+    useStore.setState({ data, auditLog: [auditEntry], dataQualityRecords: [qualityRecord], dismissedPolishFindings: dismissed });
+    useStore.getState().setData({ ...data, rows: [[2]] });
+    expect(useStore.getState().auditLog).toEqual([auditEntry]);
+    expect(useStore.getState().dataQualityRecords).toEqual([qualityRecord]);
+    expect(useStore.getState().dismissedPolishFindings).toBe(dismissed);
   });
 
   it("preserves results for display-label-only schema edits", () => {

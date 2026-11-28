@@ -82,15 +82,16 @@ export function sortOrdinalLevels<T>(
   return [...levels].sort((a, b) => naturalOrdinalCompare(getLabel(a), getLabel(b)));
 }
 
-export function levelMatches(left: string | number | undefined, right: string | number | undefined): boolean {
+export function levelMatches(left: string | number | boolean | undefined, right: string | number | boolean | undefined): boolean {
   if (left === undefined || right === undefined) return false;
   if (String(left) === String(right)) return true;
+  if (typeof left === "boolean" || typeof right === "boolean") return String(left).toLowerCase() === String(right).toLowerCase();
   const leftNum = parseFloat(String(left));
   const rightNum = parseFloat(String(right));
   return !isNaN(leftNum) && !isNaN(rightNum) && leftNum === rightNum;
 }
 
-export function observedKeyForLevel(level: string | number, counts: Record<string, number>): string | undefined {
+export function observedKeyForLevel(level: string | number | boolean, counts: Record<string, number>): string | undefined {
   return Object.keys(counts).find((key) => levelMatches(level, key));
 }
 

@@ -9,6 +9,12 @@ import { vegaLiteSpecToPng } from '../../core/export/vegaRender';
 import { APP_VERSION } from '../../core/appVersion';
 import { journalRulesets } from '../../core/format/formatTable';
 import { buildDataQualityPrintHtml } from '../../core/export/dataQualityExport';
+import * as formatter from '../../core/format/formatTable';
+import { ContractViolationError } from '../../core/types/contract';
+import modelStats from '../../../docs/data-model-stats.json';
+import { BUNDLE_ONLY_EXPORTS, OTHER_EXPORTS } from '../../core/export/exportInventory';
+import * as repro from '../../core/export/reproducibilityJson';
+import ToastProvider from '../layout/Toast';
 
 vi.mock('../../core/export/docx', () => ({
   exportDocx: vi.fn(async () => new Blob(['docx'])),
@@ -204,6 +210,29 @@ function seedDictionaryFigureStore() {
 }
 
 describe('FormatExportStage', () => {
+  it('offers the manuscript formats documented in the data-model stats', () => {
+    seedExportStore();
+    render(<FormatExportStage />);
+    const buttons = [
+      ['DOCX', 'download-docx'], ['XLSX', 'download-xlsx'],
+      ['CSV', 'download-csv'], ['LaTeX', 'download-latex'],
+    ];
+    expect(modelStats.exportFormats.manuscriptTable).toEqual(buttons.map(([format]) => format));
+    for (const [, testId] of buttons) expect(screen.getByTestId(testId)).toBeDefined();
+    expect(modelStats.exportFormats.otherOutputs).toEqual([...OTHER_EXPORTS.map((item) => item.label), ...BUNDLE_ONLY_EXPORTS.map((item) => item.label)]);
+    for (const output of OTHER_EXPORTS) expect(screen.getByTestId(output.id)).toBeDefined();
+  });
+  it('shows a formatting contract failure and disables manuscript exports', () => {
+    seedExportStore();
+    const spy = vi.spyOn(formatter, 'formatTable').mockImplementation(() => {
+      throw new ContractViolationError('FormattedTable', [{ code: 'custom', path: ['rows', 0, 'cells'], message: 'Missing cells' }]);
+    });
+    render(<FormatExportStage />);
+    expect(screen.getByRole('alert').textContent).toContain('Internal consistency check failed (FormattedTable)');
+    expect(screen.queryByTestId('download-csv')).toBeNull();
+    expect(screen.queryByTestId('download-all-action')).toBeNull();
+    spy.mockRestore();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     URL.createObjectURL = vi.fn(() => 'blob:mock') as any;
@@ -631,8 +660,26 @@ describe('FormatExportStage', () => {
     expect(screen.getAllByRole('button', { name: /Download All/ }).length).toBeGreaterThan(0);
   });
 
+  it('aborts Download All without creating a ZIP on a contract failure', async () => {
+    seedExportStore();
+    const spy = vi.spyOn(repro, 'generateReproducibilityJson').mockImplementation(() => {
+      throw new ContractViolationError('ReproducibilityRecord', [{ code: 'custom', path: ['results'], message: 'Invalid results' }]);
+    });
+    try {
+      render(<ToastProvider><FormatExportStage /></ToastProvider>);
+      fireEvent.click(screen.getByTestId('download-all'));
+      await waitFor(() => expect(screen.getByText(/Internal consistency check failed \(ReproducibilityRecord\)/)).toBeDefined());
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('creates one Download All zip containing the manifest and export files', async () => {
     seedExportStore();
+    useStore.getState().applyPolishFinding({ detectorId: 'whitespace_inconsistency', category: 'beautify', variable: 'colA', title: 'Whitespace', affectedCount: 1, variants: ['group1', ' group1 '], sampleRows: [1], confidence: 'high' }, 'group1');
+    const auditLog = useStore.getState().auditLog;
+    useStore.setState({ plan: { ...useStore.getState().plan!, auditLog } });
     render(<FormatExportStage />);
 
     fireEvent.click(screen.getByTestId('download-csv'));
@@ -642,6 +689,8 @@ describe('FormatExportStage', () => {
     fireEvent.click(screen.getByTestId('download-all'));
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
     const archive = await JSZip.loadAsync((URL.createObjectURL as any).mock.calls[1][0] as Blob);
+    for (const item of BUNDLE_ONLY_EXPORTS) expect(archive.file(item.filename)).not.toBeNull();
+    expect(JSON.parse(await archive.file('reproducibility.json')!.async('string')).analysisPlan.auditLog.at(-1).details.recode.kind).toBe('replace');
     const csvName = Object.keys(archive.files).find((name) => name.endsWith('.csv'));
     expect(csvName).toBeDefined();
     expect(await archive.file(csvName!)!.async('string')).toBe(individualCsvText);

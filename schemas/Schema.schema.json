@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Input header trimmed of surrounding whitespace."
+          },
+          "inferredType": {
+            "type": "string",
+            "enum": [
+              "continuous",
+              "binary",
+              "categorical_nominal",
+              "categorical_ordinal",
+              "date",
+              "id_like",
+              "numeric_encoded_categorical_ambiguous",
+              "unsupported"
+            ],
+            "description": "Column type inferred from observed values before user review."
+          },
+          "confirmedType": {
+            "type": "string",
+            "enum": [
+              "continuous",
+              "binary",
+              "categorical_nominal",
+              "categorical_ordinal",
+              "date",
+              "id_like",
+              "numeric_encoded_categorical_ambiguous",
+              "unsupported"
+            ],
+            "description": "Column type confirmed by the user in the Variable types step; drives test selection."
+          },
+          "label": {
+            "description": "Optional variable label supplied by the dictionary or user.",
+            "type": "string"
+          },
+          "displayLabel": {
+            "description": "Display label used in tables, titles, and diagnostics.",
+            "type": "string"
+          },
+          "units": {
+            "description": "Measurement unit displayed with the variable label.",
+            "type": "string"
+          },
+          "boundsConceptId": {
+            "description": "Identifier of the matching sanity-bounds concept.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "Declared codes and labels, with optional ordinal order.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ],
+                  "description": "Original category code."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Display label for this category code."
+                },
+                "order": {
+                  "description": "Optional ordinal position of the category.",
+                  "type": "number"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ]
+            }
+          },
+          "referenceLevel": {
+            "description": "Category used as the reference level for modeling.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "cardinalityTier": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "flag"
+            ],
+            "description": "Distinct-value tier used to warn about high-cardinality categorical columns."
+          },
+          "distinctCount": {
+            "description": "Number of distinct observed nonmissing values.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "isWholeNumberNumeric": {
+            "description": "Whether observed numeric values are whole numbers.",
+            "type": "boolean"
+          },
+          "exclusionReason": {
+            "description": "Reason inference or the user excluded this column from analysis.",
+            "type": "string"
+          },
+          "displayLevel": {
+            "description": "Binary category selected for display in the table.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "inferredType",
+          "confirmedType",
+          "cardinalityTier"
+        ]
+      },
+      "description": "Reviewed metadata for each input column."
+    },
+    "dictionarySource": {
+      "description": "Whether dictionary metadata was imported or entered manually.",
+      "type": "string",
+      "enum": [
+        "imported",
+        "manual"
+      ]
+    },
+    "dictionaryFingerprint": {
+      "description": "Fingerprint identifying the imported dictionary.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "columns"
+  ],
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/Schema.schema.json",
+  "title": "Schema",
+  "description": "Schema data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "version": "3.19.3"
+}

@@ -1,5 +1,5 @@
 This document records the statistical rules and guardrails implemented by EasyTableOne.
-It describes release v3.42, including the Phase 51 Round 4 R cross-validation results.
+This document describes EasyTableOne v3.19.3.
 
 # Statistical reference
 
@@ -20,7 +20,7 @@ For categorical comparisons, Fisher's exact test is selected when the minimum ex
 
 ## Validation
 
-Phase 51 R4 cross-validates the Tier A/B/C and forced-test Bp/Cp exports against R `tableone`. The author run used R 4.6.0 and tableone 0.13.2. Of 1,831 records, 1,759 agreed, 0 disagreed, and 72 were not comparable (D2 40, E 29, F 3); the six category H Monte Carlo P values are included among the compared records. The maximum absolute difference was 3.2e-10 for exact values and 0.0036 for Monte Carlo P values. Deterministic values use an absolute tolerance of 1e-4; seeded 9,999-resample Monte Carlo Fisher P values use `3·sqrt(p(1−p)/9999) + 1e-4`. Detailed records and the S3b/S4 summary are in `validation/r/`.
+The Tier A/B/C and forced-test Bp/Cp exports were cross-validated against R `tableone`. The author run used R 4.6.0 and tableone 0.13.2. Of 1,831 records, 1,759 agreed, 0 disagreed, and 72 were not comparable (categories D2 40, E 29, F 3); the six category H Monte Carlo P values are included among the compared records. The maximum absolute difference was 3.2e-10 for exact values and 0.0036 for Monte Carlo P values. Deterministic values use an absolute tolerance of 1e-4; seeded 9,999-resample Monte Carlo Fisher P values use `3·sqrt(p(1−p)/9999) + 1e-4`. Detailed records and the S3b/S4 summary are in `validation/r/`.
 
 ## Guardrails
 

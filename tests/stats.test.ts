@@ -54,7 +54,10 @@ function makePlan(
     appVersion: "1.0",
     groupingVariable,
     includedVariables,
-    variableConfig,
+    variableConfig: Object.fromEntries(Object.entries(variableConfig).map(([name, config]) => [
+      name,
+      { missingness: "drop_row", ...config },
+    ])),
     showSMD: true,
     showPValue: true,
     multipleTestingCorrection: "none",
@@ -1205,7 +1208,7 @@ tuple(res.shape)
       plan,
       schema: { columns: [] } as any,
       results: result,
-      formattedTable: { journal: "NEJM", rulesetVersion: "1.0" } as any,
+      formattedTable: { journal: "NEJM", rulesetVersion: "1.0", title: "Table 1", header: [], rows: [], footnotes: [], methodsParagraph: "" } as any,
       appVersion: "test",
       timestamp: "2026-07-07T00:00:00.000Z",
     }));

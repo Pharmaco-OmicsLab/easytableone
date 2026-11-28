@@ -3,6 +3,8 @@ import { effectiveIncludeOutcome, type ModelingResults } from "../modeling/types
 import { journalRulesets } from "../format/formatTable";
 import { AGGREGATE_ONLY_NOTICE, toAggregateResults } from "./aggregateOnly";
 import { PYODIDE_VERSION, pyodideRuntimeLabel } from "../runtimeEnvironment";
+import { ReproducibilityRecordSchema } from "./reproducibilitySchema";
+import { assertContract } from "../types/contract";
 
 export interface ReproducibilityWarning {
   checkId: string;
@@ -199,7 +201,7 @@ export interface ReproducibilityData {
     outcome: string;
     predictors: string[];
     subgroupVars?: string[];
-    outcomePositiveLevelConfigured?: string | null;
+    outcomePositiveLevelConfigured?: string | number | boolean | null;
     model?: string;
     lambda?: number | null;
     lambdaRuleApplied?: string | null;
@@ -453,5 +455,8 @@ export function generateReproducibilityJson(args: {
       },
     }),
   };
-  return JSON.stringify(data, null, 2);
+  // Validate the JSON-shaped record: JSON.stringify omits undefined properties by contract.
+  const serializedRecord = JSON.parse(JSON.stringify(data)) as unknown;
+  const validated = assertContract(ReproducibilityRecordSchema, serializedRecord, "ReproducibilityRecord");
+  return JSON.stringify(validated, null, 2);
 }

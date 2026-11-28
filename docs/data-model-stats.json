@@ -1,0 +1,135 @@
+{
+  "appVersion": "3.19.3",
+  "definitions": {
+    "fieldCount": "Named properties at the top level and one nested level, including properties of array elements and record values.",
+    "requiredCount": "Those counted properties listed as required in their immediate containing object; parent optionality is not inherited."
+  },
+  "objects": {
+    "Schema": {
+      "fieldCount": 17,
+      "requiredCount": 5
+    },
+    "AnalysisPlan": {
+      "fieldCount": 42,
+      "requiredCount": 18
+    },
+    "StatisticalResults": {
+      "fieldCount": 16,
+      "requiredCount": 13
+    },
+    "JournalRuleset": {
+      "fieldCount": 7,
+      "requiredCount": 6
+    },
+    "FormattedTable": {
+      "fieldCount": 19,
+      "requiredCount": 13
+    },
+    "ModelingResults": {
+      "fieldCount": 44,
+      "requiredCount": 28
+    },
+    "ReproducibilityRecord": {
+      "fieldCount": 104,
+      "requiredCount": 57
+    }
+  },
+  "columnTypes": [
+    "continuous",
+    "binary",
+    "categorical_nominal",
+    "categorical_ordinal",
+    "date",
+    "id_like",
+    "numeric_encoded_categorical_ambiguous",
+    "unsupported"
+  ],
+  "statisticalTests": {
+    "source": "StatisticalTestSchema",
+    "values": [
+      "shapiro",
+      "ttest",
+      "anova",
+      "mannwhitney",
+      "kruskal",
+      "chisquare",
+      "fisher"
+    ]
+  },
+  "testMethods": {
+    "source": "TestMethodSchema",
+    "values": [
+      "mann_whitney_u",
+      "t_test",
+      "welch_t_test",
+      "chi_square",
+      "fishers_exact",
+      "kruskal_wallis",
+      "oneway_anova",
+      "ordinal_rank"
+    ]
+  },
+  "postHocMethods": [
+    "tukey_hsd",
+    "dunn",
+    "pairwise_chi_square_fisher"
+  ],
+  "multiplicityCorrections": [
+    "none",
+    "bonferroni",
+    "holm",
+    "bh"
+  ],
+  "missingnessStrategies": [
+    "drop_row",
+    "drop_var",
+    "flag",
+    "impute_median",
+    "impute_mode"
+  ],
+  "exportFormats": {
+    "manuscriptTable": [
+      "DOCX",
+      "XLSX",
+      "CSV",
+      "LaTeX"
+    ],
+    "otherOutputs": [
+      "Figures ZIP",
+      "Reproducibility JSON",
+      "Reproducible Python",
+      "Diagnostics CSV",
+      "Diagnostics JSON",
+      "Data quality Markdown",
+      "Data quality DOCX",
+      "Data quality print/PDF",
+      "Methods summary Markdown",
+      "Methods summary DOCX",
+      "EDA report HTML",
+      "EDA summary Markdown",
+      "Full report HTML",
+      "Full report source ZIP",
+      "Full report print/PDF",
+      "Methods and rationale Markdown",
+      "Methods and rationale DOCX",
+      "Results summary Markdown",
+      "Modeling report Markdown",
+      "Modeling report DOCX",
+      "Modeling data ZIP",
+      "Download All ZIP",
+      "Data quality print HTML"
+    ]
+  },
+  "journals": [
+    "NEJM",
+    "JAMA",
+    "LANCET",
+    "NATURE_MED",
+    "GENERIC"
+  ],
+  "rulesetFieldCount": 7,
+  "zAnyOrUnknownFields": [
+    "StatisticalResults.perVariable[].plotData (z.any): intentionally not traversed at runtime to avoid copying observation-level plotting arrays; its documented shape is exported separately and it is excluded from reproducibility records.",
+    "ModelingResults.logistic.diagnostics (z.unknown values): retain method-specific worker diagnostics because keys and value shapes vary by fitting method; interface is Record<string, unknown>."
+  ]
+}

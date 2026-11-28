@@ -39,7 +39,7 @@ interface DictionaryStageProps {
 }
 
 export default function DictionaryStage({ embedded = false }: DictionaryStageProps) {
-  const { file, sheets, data, schema, setSchema, setStage, addAuditEntry } = useStore();
+  const { file, sheets, data, schema, setSchema, setStage, addAuditEntry, error } = useStore();
   const [dictionaryDragging, setDictionaryDragging] = useState(false);
   const [skip, setSkip] = useState(false);
   const [selectedDictionarySheet, setSelectedDictionarySheet] = useState<string>("");
@@ -181,7 +181,7 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
 
   function continueWithoutDictionary() {
     if (data) {
-      setSchema({ columns: inferSchema(data) });
+      if (!setSchema({ columns: inferSchema(data) })) return;
     }
     setStage(4);
   }
@@ -263,11 +263,11 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
     });
     const dictionaryFingerprint = await sha256Hex(fingerprintInput);
 
-    setSchema({
+    if (!setSchema({
       columns: withRefLevels,
       dictionarySource: "imported",
       dictionaryFingerprint,
-    });
+    })) return;
     addAuditEntry(
       `Imported dictionary from sheet '${detected.sheetName}': matched ${matched}/${inferred.length} columns.`,
       {
@@ -296,7 +296,7 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
       setStage(4);
       return;
     }
-    setSchema({ columns: inferSchema(data) });
+    if (!setSchema({ columns: inferSchema(data) })) return;
     addAuditEntry("User declined dictionary auto-detection.", {});
     setCandidates([]);
     setStage(4);
@@ -376,7 +376,7 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
           return col;
         });
 
-        setSchema({ columns: schemaColumns, dictionarySource: "imported", dictionaryFingerprint });
+        if (!setSchema({ columns: schemaColumns, dictionarySource: "imported", dictionaryFingerprint })) return;
         addAuditEntry(`Imported dictionary from sheet '${selectedSheetName}' (manual).`, {
           sheet: selectedSheetName,
           sourceFile: sourceFile?.name ?? null,
@@ -390,7 +390,7 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
     } catch (e) {
       console.error(e);
       // fallback
-      if (data) setSchema({ columns: inferSchema(data) });
+      if (data && !setSchema({ columns: inferSchema(data) })) return;
       setStage(4);
     }
   };
@@ -404,6 +404,7 @@ export default function DictionaryStage({ embedded = false }: DictionaryStagePro
 
   return (
     <div className={embedded ? "" : "max-w-3xl mx-auto"}>
+      {error && !embedded && <div role="alert" className="whitespace-pre-line rounded-lg bg-red-50 p-4 text-red-800">{error}</div>}
       {showModal && !embedded && (
         <DictionaryDetectModal
           candidates={candidates}

@@ -40,6 +40,7 @@ export default function QAStage() {
     setTutorialOpen,
     researchPopulation,
     unitSystem,
+    error,
   } = useStore();
 
   const [complianceResolutions, setComplianceResolutions] = useState<Record<string, 'unresolved' | 'reupload_pending' | 'treat_as_missing' | 'levels_added'>>({});
@@ -119,7 +120,7 @@ export default function QAStage() {
     }));
     const log = [...(auditLog ?? [])];
     const newSchema = resolveAddAsLevels(schema, columnName, newLevels, log);
-    setSchema(newSchema);
+    if (!setSchema(newSchema)) return;
     setAuditLog?.(log);
     setComplianceResolutions((prev) => ({ ...prev, [columnName]: 'levels_added' }));
     toast("Resolution applied and logged in analysis history");
@@ -199,6 +200,7 @@ export default function QAStage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
+      {error && <div role="alert" className="whitespace-pre-line rounded-lg bg-red-50 p-4 text-red-800">{error}</div>}
       <StepHeader n={3} eyebrow="DATA CHECKS" title="Check data quality" lede="We scan for blocking errors, items to review, and advisories. Nothing is changed unless you choose to act." next="Analysis plan" />
       <div className="grid gap-3 md:grid-cols-2">
         <DecisionExplainer decisionId="qa.gates" label="Why these data-quality gates?" context={{ schema, plan }} />

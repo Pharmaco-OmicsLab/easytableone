@@ -366,10 +366,10 @@ describe('SchemaStage — display label & units (Step 7b.5.4)', () => {
     expect(SchemaColumnSchema.keyof().options).not.toEqual(expect.arrayContaining(['exampleValues', 'sampleValues', 'uniqueValues']));
 
     const reproducibilityJson = generateReproducibilityJson({
-      plan: { groupingVariable: 'group' } as any,
+      plan: { rulesetVersion: '1.0', appVersion: 'test', groupingVariable: 'group', includedVariables: [], variableConfig: {}, showSMD: false, showPValue: true, multipleTestingCorrection: 'none', randomSeed: 42, auditLog: [] } as any,
       schema: useStore.getState().schema as any,
-      results: { computeMetadata: { libVersions: {} }, perVariable: [] } as any,
-      formattedTable: { journal: 'NEJM', rulesetVersion: 'test' } as any,
+      results: { computeMetadata: { libVersions: {}, seed: 42 }, perVariable: [], groups: [], totalN: 0 } as any,
+      formattedTable: { journal: 'NEJM', rulesetVersion: 'test', title: 'Table 1', header: [], rows: [], footnotes: [], methodsParagraph: '' } as any,
       appVersion: 'test', timestamp: '2026-08-20T00:00:00.000Z',
     });
     expect(reproducibilityJson).not.toContain('2.1');

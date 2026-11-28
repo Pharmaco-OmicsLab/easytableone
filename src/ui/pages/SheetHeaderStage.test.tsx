@@ -73,4 +73,72 @@ describe("SheetHeaderStage row limit", () => {
     expect(useStore.getState().headerRowIndex).toBe(2);
     expect(screen.getByTestId("header-row-selector").textContent).toBe("3");
   });
+
+  it("keeps dataset history when confirming the loaded sheet and header again", async () => {
+    const file = new File(["workbook"], "same.xlsx", { lastModified: 123 });
+    useStore.setState({
+      stage: 2,
+      file,
+      sheets: [{ name: "Data", rowCount: 2, colCount: 1, isLikelyDictionary: false }],
+      selectedSheet: "Data",
+      headerRowIndex: 0,
+      loadedDatasetKey: `${file.name}|${file.size}|${file.lastModified}|Data|0`,
+      data: null,
+      auditLog: [{ timestamp: "t", action: "current", details: {} }],
+      dataQualityRecords: [{ id: "current" } as any],
+      dismissedPolishFindings: new Set(["current"]),
+      plan: { includedVariables: ["id"], variableConfig: { id: { displayLevel: "1" } } } as any,
+      outlierActions: { id: [{ rowIndex: 0, action: "exclude" }] },
+      error: null,
+    } as any);
+    xlsxMocks.read.mockReturnValue({ Sheets: { Data: {} } });
+    xlsxMocks.sheetToJson.mockReturnValue([["id"], [1]]);
+    xlsxMocks.parseXLSXSheet.mockReturnValue({ columns: [{ name: "id" }], rows: [[1]], meta: {} });
+
+    render(<SheetHeaderStage embedded />);
+    fireEvent.click(await screen.findByTestId("header-row-confirm"));
+
+    await waitFor(() => expect(useStore.getState().stage).toBe(3));
+    expect(useStore.getState().auditLog).toHaveLength(1);
+    expect(useStore.getState().dataQualityRecords).toHaveLength(1);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set(["current"]));
+    expect(useStore.getState().plan?.includedVariables).toEqual(["id"]);
+    expect(useStore.getState().outlierActions.id).toEqual([{ rowIndex: 0, action: "exclude" }]);
+  });
+
+  it("resets dataset history when confirming a different sheet", async () => {
+    const file = new File(["workbook"], "same.xlsx", { lastModified: 123 });
+    useStore.setState({
+      stage: 2,
+      file,
+      sheets: [
+        { name: "Data", rowCount: 2, colCount: 1, isLikelyDictionary: false },
+        { name: "Other", rowCount: 2, colCount: 1, isLikelyDictionary: false },
+      ],
+      selectedSheet: "Other",
+      headerRowIndex: 1,
+      loadedDatasetKey: `${file.name}|${file.size}|${file.lastModified}|Data|0`,
+      data: null,
+      auditLog: [{ timestamp: "t", action: "old", details: {} }],
+      dataQualityRecords: [{ id: "old" } as any],
+      dismissedPolishFindings: new Set(["old"]),
+      error: null,
+    } as any);
+    xlsxMocks.read.mockReturnValue({ Sheets: { Data: {}, Other: {} } });
+    xlsxMocks.sheetToJson.mockReturnValue([["id"], [1]]);
+    xlsxMocks.parseXLSXSheet.mockReturnValue({ columns: [{ name: "id" }], rows: [[1]], meta: {} });
+
+    render(<SheetHeaderStage embedded />);
+    fireEvent.click(await screen.findByTestId("header-row-confirm"));
+
+    await waitFor(() => expect(useStore.getState().stage).toBe(3));
+    expect(useStore.getState().auditLog).toEqual([]);
+    expect(useStore.getState().dataQualityRecords).toEqual([]);
+    expect(useStore.getState().dismissedPolishFindings).toEqual(new Set());
+    expect(useStore.getState().headerRowIndex).toBe(1);
+    expect(useStore.getState().selectedSheet).toBe("Other");
+    expect(useStore.getState().sheets.map((sheet) => sheet.name)).toEqual(["Data", "Other"]);
+    expect(useStore.getState().data).not.toBeNull();
+    expect(useStore.getState().loadedDatasetKey).toBe(`${file.name}|${file.size}|${file.lastModified}|Other|1`);
+  });
 });

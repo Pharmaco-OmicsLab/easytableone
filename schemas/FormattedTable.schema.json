@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "journal": {
+      "type": "string",
+      "description": "Identifier of the journal style used to format the table."
+    },
+    "rulesetVersion": {
+      "type": "string",
+      "description": "Version of the formatting rules used."
+    },
+    "title": {
+      "type": "string",
+      "description": "Table title with the grouping variable annotation."
+    },
+    "header": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Column headings in their displayed order."
+    },
+    "headerFootnoteRefs": {
+      "description": "Footnote markers associated with column headings.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "indent": {
+            "type": "number",
+            "description": "Indentation level for the row label."
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Formatted cell text in column order."
+          },
+          "isSubgroup": {
+            "type": "boolean",
+            "description": "Whether this row represents a category within a variable."
+          },
+          "footnoteRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Footnote markers referenced by this row."
+          }
+        },
+        "required": [
+          "indent",
+          "cells",
+          "isSubgroup",
+          "footnoteRefs"
+        ]
+      },
+      "description": "Formatted table rows in display order."
+    },
+    "footnotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "marker": {
+            "type": "string",
+            "description": "Marker used to link this footnote to the table."
+          },
+          "text": {
+            "type": "string",
+            "description": "Explanatory footnote text."
+          }
+        },
+        "required": [
+          "marker",
+          "text"
+        ]
+      },
+      "description": "Footnote markers and explanatory text."
+    },
+    "caption": {
+      "description": "Optional caption accompanying the table.",
+      "type": "string"
+    },
+    "methodsParagraph": {
+      "type": "string",
+      "description": "Generated description of the statistical methods used."
+    },
+    "codingNotes": {
+      "description": "Notes listing category codes and labels, including inferred levels and the grouping variable.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dataQualityNotes": {
+      "description": "Notes summarizing recorded data-quality decisions.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dataQualitySectionTitle": {
+      "description": "Heading for data-quality notes, or null to suppress it.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "variableCodingSectionTitle": {
+      "description": "Heading for coding notes, or null to suppress it.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "journal",
+    "rulesetVersion",
+    "title",
+    "header",
+    "rows",
+    "footnotes",
+    "methodsParagraph"
+  ],
+  "$id": "https://pharmaco-omicslab.github.io/easytableone/schemas/v3.19.3/FormattedTable.schema.json",
+  "title": "Formatted Table",
+  "description": "Formatted Table data contract. Zod runtime refinements for journal provenance dates and P-value thresholds remain authoritative and are not expressible in JSON Schema.",
+  "version": "3.19.3"
+}

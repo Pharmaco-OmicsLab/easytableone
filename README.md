@@ -9,6 +9,23 @@ no data are transmitted off the device, nothing is installed, and no account is 
 
 Hosted instance: <https://easyverse.app/easytableone/>
 
+## Documentation
+
+Documentation site: <https://pharmaco-omicslab.github.io/easytableone/>
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Statistical reference](docs/STATISTICAL_REFERENCE.md)
+- [Journal rulesets](docs/RULESETS.md)
+- [Reproducibility JSON](docs/REPRODUCIBILITY_JSON.md)
+- [Data locality](docs/DATA_LOCALITY.md)
+- [Developing](docs/DEVELOPING.md)
+- [Release notes](docs/RELEASE_NOTES.md)
+- [Browser test checklist](docs/BROWSER_TEST_CHECKLIST.md)
+- [Contributing](CONTRIBUTING.md)
+
+Documentation for a specific release: `https://github.com/Pharmaco-OmicsLab/easytableone/tree/<tag>/docs`.
+
 Licence: MIT (see `LICENSE`).
 
 ---
@@ -22,8 +39,8 @@ pnpm dev
 
 Requires Node.js ≥ 20 and pnpm. To run the built application, a current desktop browser
 with WebAssembly and Web Worker support is sufficient; there is no server component.
-Release v3.19.2 was tested in Google Chrome 155 and, through the automated end-to-end
-tests, in Chromium 147, Firefox 148 and WebKit 26.4.
+Release v3.19.3 passed the automated end-to-end tests in Google Chrome 158, Firefox 148
+and WebKit 26.4; the interactive check of the full workflow used Google Chrome 155 (v3.19.2).
 
 ### Commands
 
@@ -218,17 +235,6 @@ engine rather than a transcription into another language.
 
 See [Reproducibility JSON](./docs/REPRODUCIBILITY_JSON.md) and [Data Locality](./docs/DATA_LOCALITY.md).
 
-## Documentation
-
-- [Architecture](./docs/ARCHITECTURE.md)
-- [Developing](./docs/DEVELOPING.md)
-- [Contributing](./CONTRIBUTING.md)
-- [Journal rulesets](./docs/RULESETS.md)
-- [Statistical reference](./docs/STATISTICAL_REFERENCE.md)
-- [Reproducibility JSON](./docs/REPRODUCIBILITY_JSON.md)
-- [Data locality](./docs/DATA_LOCALITY.md)
-- [Browser test checklist](./docs/BROWSER_TEST_CHECKLIST.md)
-
 ---
 
 ## Validation
@@ -263,7 +269,7 @@ itemised in the supplementary material of the accompanying paper. See
 ## Citation
 
 If you use EasyTableOne in published work, please cite the accompanying software paper and
-the tagged release [v3.19.2](https://github.com/Pharmaco-OmicsLab/EasyTableOne/releases/tag/v3.19.2).
+the tagged release [v3.19.3](https://github.com/Pharmaco-OmicsLab/EasyTableOne/releases/tag/v3.19.3).
 
 ---
 

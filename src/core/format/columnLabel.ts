@@ -55,6 +55,7 @@ export function resolveLevelLabel(rawKey: string, schemaCol: SchemaColumn | unde
   const rawNum = parseFloat(rawKey);
   const levelDef = schemaCol.levels.find((l) => {
     if (String(l.code) === rawKey) return true;
+    if (typeof l.code === 'boolean') return String(l.code) === rawKey.toLowerCase();
     const codeNum = parseFloat(String(l.code));
     return !isNaN(codeNum) && !isNaN(rawNum) && codeNum === rawNum;
   });

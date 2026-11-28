@@ -15,7 +15,7 @@ The workbooks record the tester's provisional score for each observation. Table 
 
 Both files are rebuilt byte for byte by `python make_comparison_datasets.py` (standard library only), run from this folder.
 
-## Round 1 — 3 October 2026 (`round1_2026-10-03/`)
+## First experiment — 3 October 2026 (`round1_2026-10-03/`)
 
 All tools at their versions on that date, on macOS 26.6.2 (16 GB RAM), Google Chrome 153.0.8010.53, R 4.5.0 (RStudio 2025.05.0) and Python 3.13.3: TernTables web application 1.7.2.9004 and R package 1.7.2, compareGroups 4.10.4, gtsummary 2.6.1, R tableone 0.13.2, Python tableone 0.9.6.
 
@@ -23,7 +23,7 @@ All tools at their versions on that date, on macOS 26.6.2 (16 GB RAM), Google Ch
 - `scripts/` — the R and Python code that was run (each reads the CSVs from the working directory).
 - `screenshots/` — one or more per tool and criterion. Images are reduced to at most 1600 px wide.
 
-The round-1 EasyTableOne rows (version 3.18.0) are superseded by the retest and their screenshots are not included.
+The initial EasyTableOne rows (version 3.18.0) are superseded by the retest and their screenshots are not included.
 
 ## Retest — 15 October 2026 (`retest_2026-10-15/`)
 

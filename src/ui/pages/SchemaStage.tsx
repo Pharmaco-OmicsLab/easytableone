@@ -114,6 +114,7 @@ export default function SchemaStage() {
     ordinalReorderFocusColumn,
     setOrdinalReorderFocusColumn,
     setSchema,
+    error,
   } = useStore();
 
   const [initialSchema, setInitialSchema] = useState<Schema | null>(null);
@@ -168,12 +169,12 @@ export default function SchemaStage() {
 
     // Update all columns with confirmedType === "numeric_encoded_categorical_ambiguous"
     let updatedCount = 0;
-    schema.columns.forEach((col) => {
+    for (const col of schema.columns) {
       if (col.confirmedType === "numeric_encoded_categorical_ambiguous") {
-        updateSchemaColumn(col.name, { confirmedType: targetType });
+        if (!updateSchemaColumn(col.name, { confirmedType: targetType })) return;
         updatedCount++;
       }
-    });
+    }
 
     if (updatedCount > 0) {
       addAuditEntry(`Bulk set ${updatedCount} ambiguous columns to '${targetType}'.`, {
@@ -185,7 +186,7 @@ export default function SchemaStage() {
 
   const handleRevertBulk = () => {
     if (lastSchemaBeforeBulk) {
-      setSchema(JSON.parse(JSON.stringify(lastSchemaBeforeBulk)));
+      if (!setSchema(JSON.parse(JSON.stringify(lastSchemaBeforeBulk)))) return;
       setLastSchemaBeforeBulk(null);
       addAuditEntry("Reverted last bulk column type assignment.");
     }
@@ -193,7 +194,7 @@ export default function SchemaStage() {
 
   const handleResetToDefault = () => {
     if (initialSchema) {
-      setSchema(JSON.parse(JSON.stringify(initialSchema)));
+      if (!setSchema(JSON.parse(JSON.stringify(initialSchema)))) return;
       setLastSchemaBeforeBulk(null);
       setPendingBulkType(null);
       addAuditEntry("Reset all manual schema changes in Stage 4 to default.");
@@ -214,11 +215,11 @@ export default function SchemaStage() {
     );
     if (hasUnsupported) {
       // Just auto exclude them
-      schema.columns.forEach((c) => {
+      for (const c of schema.columns) {
         if (c.confirmedType === "unsupported" && !c.exclusionReason) {
-          updateSchemaColumn(c.name, { exclusionReason: "Excluded by default - unsupported type" });
+          if (!updateSchemaColumn(c.name, { exclusionReason: "Excluded by default - unsupported type" })) return;
         }
-      });
+      }
     }
 
     // Run QA (pass full schema so compliance check can run when dictionary is imported)
@@ -242,6 +243,7 @@ export default function SchemaStage() {
 
   return (
     <div className="max-w-6xl mx-auto">
+      {error && <div role="alert" className="whitespace-pre-line rounded-lg bg-red-50 p-4 text-red-800">{error}</div>}
       <StepHeader n={2} eyebrow="VARIABLE TYPES" title="Review & adjust variable types" lede="The app inferred a type for every column. Check the ones that look wrong; the type decides how each variable is summarized in Table 1." next="Data checks" />
       <MissingCodesPanel />
 
@@ -621,7 +623,7 @@ function SchemaRow({
               <div className="border border-gray-200 rounded p-2 bg-gray-50 max-h-32 overflow-y-auto">
                 {col.levels.map((lvl, idx) => (
                   <div
-                    key={lvl.code}
+                    key={String(lvl.code)}
                     className="flex items-center justify-between py-1 border-b border-gray-100 last:border-0"
                   >
                     <span className="min-w-0 truncate">{lvl.label}</span>

@@ -9,7 +9,7 @@ function timestamp(): string { return new Date().toISOString(); }
 export function resolveTreatAsMissing(
   dataFrame: DataFrame,
   columnName: string,
-  undeclaredValues: Array<string | number>,
+  undeclaredValues: Array<string | number | boolean>,
   auditLog: AuditEntry[],
 ): DataFrame {
   const colIdx = dataFrame.columns.findIndex((c) => c.name === columnName);
@@ -40,7 +40,7 @@ export function resolveTreatAsMissing(
 export function resolveAddAsLevels(
   schema: Schema,
   columnName: string,
-  newLevels: Array<{ code: string | number; label: string }>,
+  newLevels: Array<{ code: string | number | boolean; label: string }>,
   auditLog: AuditEntry[],
 ): Schema {
   const newCols = schema.columns.map((c) => {

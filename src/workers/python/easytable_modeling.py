@@ -717,7 +717,7 @@ def _fit_sklearn(X, y, model_kind, seed, schema=None, fixed_c=None, inner_cv=Non
     unscaled_coef = raw_coef / scale
     coef = pd.Series(unscaled_coef, index=X.columns)
     intercept = float(clf.intercept_[0] - np.sum(raw_coef * mean / scale))
-    c_value = float(clf.C_[0]) if hasattr(clf, "C_") else None
+    c_value = float(clf.C_[0]) if hasattr(clf, "C_") else (float(clf.C) if fixed_c is not None else None)
     applied = "lambda_1se" if lambda_rule == "lambda_fixed_1se" else ("fixed_lambda" if fixed_c is not None else ("lambda_min" if lambda_rule == "lambda_min" else "lambda_1se"))
     return intercept, coef, c_value, pipe, applied
 
@@ -1111,7 +1111,7 @@ def _pool_rubin(coefs, ses, m=None):
     }
 
 
-def _fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, inner_cv=None, resolved_model=None):
+def _fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, inner_cv=None, resolved_model=None, fixed_l1_ratio=None):
     outcome = setup["outcome"]
     predictors = setup.get("predictors", [])
     model_kind = setup.get("model", "ridge")
@@ -1163,7 +1163,7 @@ def _fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, 
         selected = list(coef.index)
     else:
         lambda_rule = setup.get("lambdaRule", "lambda_1se")
-        intercept, coef, c_value, fitted, lambda_rule_applied = _fit_sklearn(X, y, model_kind, seed, schema=schema, fixed_c=fixed_c, inner_cv=inner_cv, lambda_rule=lambda_rule)
+        intercept, coef, c_value, fitted, lambda_rule_applied = _fit_sklearn(X, y, model_kind, seed, schema=schema, fixed_c=fixed_c, inner_cv=inner_cv, lambda_rule=lambda_rule, fixed_l1_ratio=fixed_l1_ratio)
         if model_kind == "ridge":
             selected = list(coef.index)
         else:
@@ -1192,6 +1192,11 @@ def _fit_once(df, schema, setup, seed=None, force_complete=False, fixed_c=None, 
         "lambda": None if c_value is None else 1.0 / c_value,
         "lambda_rule_applied": lambda_rule_applied,
         "c_value": c_value,
+        "l1_ratio": (
+            float(getattr(fitted.named_steps["model"], "l1_ratio"))
+            if model_kind == "elasticnet" and getattr(fitted.named_steps["model"], "l1_ratio", None) is not None else
+            (_selected_l1_ratio(fitted.named_steps["model"]) if model_kind == "elasticnet" else None)
+        ),
         "unmatched": unmatched,
         "imputation_method": imputation_method,
         "diagnostics": {
@@ -1428,6 +1433,7 @@ def _bootstrap_engine(df, schema, setup, point, b_count):
     seed = int(setup.get("seed", 20260229))
     fast_mode = bool(setup.get("fastMode", True))
     fixed_c = point.get("c_value") if fast_mode and point["model"] in {"ridge", "lasso", "elasticnet"} else None
+    fixed_l1_ratio = point.get("l1_ratio") if fast_mode and point["model"] == "elasticnet" else None
     inner_cv = 2 if fast_mode else None
     metric_keys = ["auc", "calibration_slope", "calibration_intercept", "brier", "mcc", "f1"]
     apparent_metrics = _metrics(point["y"], point["probs"]) if "probs" in point else {}
@@ -1441,7 +1447,7 @@ def _bootstrap_engine(df, schema, setup, point, b_count):
     for b in range(b_count):
         try:
             sample_df, in_bag = _stratified_bootstrap_df(df, y, seed + 1000 + b)
-            boot = _fit_once(sample_df, schema, setup, seed=seed + 2000 + b, fixed_c=fixed_c, inner_cv=inner_cv, resolved_model=point["model"])
+            boot = _fit_once(sample_df, schema, setup, seed=seed + 2000 + b, fixed_c=fixed_c, inner_cv=inner_cv, resolved_model=point["model"], fixed_l1_ratio=fixed_l1_ratio)
             if boot["y"].nunique() != 2:
                 continue
             if boot.get("method_fallback"):

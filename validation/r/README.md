@@ -1,6 +1,6 @@
 # Independent R `tableone` cross-validation
 
-This Phase 51 R4 harness compares EasyTableOne with R's `tableone::CreateTableOne` on the synthetic edge-case fixture, Heart Failure, and the fixed 20,000-row Diabetes subsample. Bp and Cp repeat Heart Failure and the same Diabetes subsample with user-selected Welch, 2×2 Fisher, and ANOVA tests. It is an independent ecosystem check; no app code is changed.
+This independent R harness compares EasyTableOne with R's `tableone::CreateTableOne` on the synthetic edge-case fixture, Heart Failure, and the fixed 20,000-row Diabetes subsample. Bp and Cp repeat Heart Failure and the same Diabetes subsample with user-selected Welch, 2×2 Fisher, and ANOVA tests. It is an independent ecosystem check; no app code is changed.
 
 Prerequisites: Node dependencies installed, R 4.6.0, and R packages `tableone` 0.13.2 and `jsonlite`. Install the R packages with `install.packages(c("tableone","jsonlite"))`. Set `RSCRIPT` to the full `Rscript.exe` path if it is not on `PATH`. `packageVersion("tableone")` and `R.version.string` are printed and saved by the R stage. Export runs the repository's Pyodide engine and writes transient inputs under `validation/r/work/`.
 
